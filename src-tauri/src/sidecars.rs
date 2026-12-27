@@ -18,7 +18,8 @@
 //! "Update already in progress.".
 //!
 //! The bundled copy's version comes from `sidecars.lock.json` ([`bundled_ytdlp_version`]):
-//! at startup `--version` runs only on the user copy, if there is one.
+//! at startup `--version` runs only on the user copy, if there is one and it changed since the
+//! last time ([`resolve_at_startup`]).
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -27,8 +28,9 @@ use dv_core::settings::YtDlpChannel;
 use dv_core::{ErrorCode, Settings, UserError};
 use dv_sidecar::install::{self, InstallError};
 use dv_sidecar::{
-    Channel, HttpOptions, InstalledYtDlp, SearchDirs, Tool, UpdateAction, UpdateError,
-    UpdateSource, Updater, Version, YtDlpCopies, YtDlpPreference, apply_update, tool_version,
+    Channel, HttpOptions, InstalledYtDlp, KnownVersion, SearchDirs, Tool, UpdateAction,
+    UpdateError, UpdateSource, Updater, Version, YtDlpCopies, YtDlpPreference, apply_update,
+    tool_version,
 };
 use dv_store::Store;
 use serde::{Deserialize, Serialize};
@@ -43,6 +45,8 @@ use crate::downloads::Downloads;
 pub const INSTALLED_KEY: &str = "ytdlp_installed";
 /// Key in the `settings` table: time (Unix seconds) of the last successful check.
 pub const LAST_CHECK_KEY: &str = "ytdlp_last_check";
+/// Key in the `settings` table: version of the user copy, valid while the file is the same.
+pub const USER_VERSION_KEY: &str = "ytdlp_user_version";
 /// Minimum interval between two automatic checks.
 pub const CHECK_INTERVAL_SECS: i64 = 24 * 60 * 60;
 
@@ -82,6 +86,8 @@ pub struct SidecarUpdated {
     pub name: String,
     pub from: Option<String>,
     pub to: Option<String>,
+    /// New downloads use it from the next launch (see [`UpdateReport`]).
+    pub restart_needed: bool,
 }
 
 /// Information saved about the user copy of yt-dlp (key [`INSTALLED_KEY`]).
@@ -218,6 +224,68 @@ pub async fn preference(store: &Store, settings: &Settings) -> YtDlpPreference {
 pub async fn resolve(dirs: &SearchDirs, store: &Store, settings: &Settings) -> Option<PathBuf> {
     let preference = preference(store, settings).await;
     dv_sidecar::resolve_ytdlp(dirs, &preference).await
+}
+
+/// Saved version of the user copy ([`KnownVersion`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UserVersion {
+    version: String,
+    len: u64,
+    modified: String,
+}
+
+/// Like [`resolve`], without running the user copy if its version was read in an earlier start.
+pub async fn resolve_at_startup(
+    dirs: &SearchDirs,
+    store: &Store,
+    settings: &Settings,
+) -> Option<PathBuf> {
+    let user_copy = dirs
+        .user_bin
+        .as_deref()
+        .map(|dir| dir.join(Tool::YtDlp.file_name()));
+    let remembered = match &user_copy {
+        Some(path) => recall_version(path, store).await,
+        None => false,
+    };
+    let chosen = resolve(dirs, store, settings).await;
+    if !remembered && let Some(path) = &user_copy {
+        save_version(path, store).await;
+    }
+    chosen
+}
+
+async fn recall_version(user_copy: &Path, store: &Store) -> bool {
+    let saved = match store.get_setting::<UserVersion>(USER_VERSION_KEY).await {
+        Ok(saved) => saved,
+        Err(err) => {
+            log::warn!("{USER_VERSION_KEY} unreadable: {err}");
+            None
+        }
+    };
+    let known = saved.and_then(|saved| {
+        Some(KnownVersion {
+            version: Version::parse(&saved.version)?,
+            len: saved.len,
+            modified: saved.modified,
+        })
+    });
+    known.is_some_and(|known| dv_sidecar::remember_ytdlp_version(user_copy, &known))
+}
+
+async fn save_version(user_copy: &Path, store: &Store) {
+    let Some(known) = dv_sidecar::known_ytdlp_version(user_copy) else {
+        return;
+    };
+    let saved = UserVersion {
+        version: known.version.to_string(),
+        len: known.len,
+        modified: known.modified,
+    };
+    if let Err(err) = store.set_setting(USER_VERSION_KEY, &saved).await {
+        log::warn!("{USER_VERSION_KEY} not saved: {err}");
+    }
 }
 
 /// Startup cleanup, **before** yt-dlp is chosen: `yt-dlp.exe.old*`, an orphan `.new` and the
@@ -459,6 +527,7 @@ async fn update_locked(
             name: Tool::YtDlp.name().to_owned(),
             from: report.from.clone(),
             to: report.to.clone(),
+            restart_needed,
         };
         if let Err(err) = event.emit_to(app, MAIN_WINDOW) {
             log::warn!("sidecar://update event not sent: {err}");

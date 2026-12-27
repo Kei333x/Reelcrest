@@ -75,7 +75,7 @@ $UrlCredsRx     = '://[^/\s?#@]+(?::|%3A)[^/\s?#@]+(?:@|%40)'
 $ForbiddenRx    = "(?i)$($SigningParamRx.Substring(4))|$Ipv4Rx|$Ipv6Rx|$UrlCredsRx"
 # Query parameters dropped from every http(s) URL in the file (the public resource is identified by the others, e.g. ?v=<id>).
 $SensitiveParamRx = '(?i)^(?:ip|expires?|sig|signature|token|access_token|policy|key-pair-id|hdnea|x-amz-.+|auth|authorization|api_?key)$'
-$SensitiveKeys = @('cookies', 'http_headers', '__x_forwarded_for_ip')   # removed from EVERY object of the JSON (also inside the formats)
+$SensitiveKeys = @('cookies', 'http_headers', '__x_forwarded_for_ip', 'epoch')   # removed from EVERY object of the JSON (also inside the formats)
 $EmailRx           = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 # Cases whose uploader is a private person: every uploader/channel/creator/artist field and the titles are replaced
 # by placeholders.

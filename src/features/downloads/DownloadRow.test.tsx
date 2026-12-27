@@ -237,6 +237,12 @@ describe("DownloadRow: double click on the actions", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("says that the file was already there", () => {
+    const row = makeRow({ status: "done", notice: "alreadyThere" });
+    render(<DownloadRow row={row} selected={false} onSelect={vi.fn()} onAction={vi.fn()} />);
+    expect(screen.getByText(/already in the folder: nothing was downloaded/)).toBeTruthy();
+  });
+
   it("shows no notice without one", () => {
     render(
       <DownloadRow

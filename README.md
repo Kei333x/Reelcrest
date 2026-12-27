@@ -53,8 +53,8 @@ installer fetches it on Windows 10 if it is missing).
 There is no pre-built installer yet. To get one, [build it from source](#build-from-source): the result is a
 per-user NSIS installer that needs no administrator rights.
 
-Reelcrest was called downVID until December 2026. If you had built and installed it under that name, close it, also from the
-icon near the clock, install Reelcrest and start it once: it takes over your history, settings, sign-ins and unfinished
+Reelcrest was called downVID until December 2026. If you had built and installed it under that name, quit it, including from
+its tray icon, install Reelcrest and start it once: it takes over your history, settings, sign-ins and unfinished
 downloads. Then uninstall downVID. New downloads go to `Videos\Reelcrest` unless you had chosen another folder.
 
 ## Build from source

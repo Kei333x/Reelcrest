@@ -17,6 +17,7 @@ import { AnalyzeDialog } from "./AnalyzeDialog";
 
 const mocks = vi.hoisted(() => ({
   analyzeUrl: vi.fn(),
+  cancelAnalysis: vi.fn(),
   defaultOutputDir: vi.fn(),
   enqueue: vi.fn(),
   openLoginWindow: vi.fn(),
@@ -114,7 +115,7 @@ describe("AnalyzeDialog", () => {
 
     expect(screen.getByText("Analyzing…")).toBeTruthy();
     await screen.findByText("Video title");
-    expect(mocks.analyzeUrl).toHaveBeenCalledWith(URL_IN);
+    expect(mocks.analyzeUrl).toHaveBeenCalledWith(URL_IN, expect.any(Number));
 
     fireEvent.click(screen.getByRole("radio", { name: /720p/ }));
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
@@ -351,6 +352,25 @@ describe("AnalyzeDialog", () => {
 
     await screen.findByText("Video title");
     expect(mocks.analyzeUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it("closing during the analysis stops it in the back end", async () => {
+    mocks.analyzeUrl.mockReturnValue(new Promise(() => {}));
+    mocks.cancelAnalysis.mockReset().mockResolvedValue(null);
+    renderDialog();
+    await waitFor(() => expect(mocks.analyzeUrl).toHaveBeenCalled());
+    cleanup();
+    const id = mocks.analyzeUrl.mock.lastCall?.[1];
+    await waitFor(() => expect(mocks.cancelAnalysis).toHaveBeenCalledExactlyOnceWith(id));
+  });
+
+  it("closing after the analysis has nothing to stop", async () => {
+    mocks.analyzeUrl.mockResolvedValue({ status: "ok", data: VIDEO });
+    mocks.cancelAnalysis.mockReset();
+    renderDialog();
+    await screen.findByText("Video title");
+    cleanup();
+    expect(mocks.cancelAnalysis).not.toHaveBeenCalled();
   });
 
   it("Cancel during the analysis closes the dialog", () => {

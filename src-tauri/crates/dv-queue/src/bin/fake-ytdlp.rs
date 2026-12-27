@@ -34,6 +34,8 @@
 //!   like a template field that evaluates to `..`); defaults to the video name.
 //! - `FAKE_YTDLP_KEEP_EXISTING`: with any value, if the final file already exists it is not
 //!   rewritten and `DVFILE` is still printed (like yt-dlp with "has already been downloaded").
+//! - `FAKE_YTDLP_NO_PROGRESS`: with any value, the only `DVPROG` line is a `finished` one (as when
+//!   yt-dlp finds the final file already there).
 //! - `FAKE_YTDLP_LIST_COUNT`: number of items of the list the address turned out to be, printed
 //!   on the `DVLIST` line (default 0: not a list, or of unknown length).
 //! - `FAKE_YTDLP_STDERR`: lines (separated by `|`) printed on stderr at the start of the
@@ -418,7 +420,10 @@ fn download(config: &Config, target: &Target, steps: u64, slow: bool) -> u8 {
         // A direct file (video found in the page) has a single stream.
         let single: &[&str] = &["mp4"];
         let pair: &[&str] = &["f137", "f140"];
-        let streams = if config.get("FAKE_YTDLP_SINGLE_STREAM").is_some() {
+        let streams = if config.get("FAKE_YTDLP_NO_PROGRESS").is_some() {
+            progress_line("mp4", STREAM_BYTES, 0);
+            &[]
+        } else if config.get("FAKE_YTDLP_SINGLE_STREAM").is_some() {
             single
         } else {
             pair

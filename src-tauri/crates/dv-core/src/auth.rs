@@ -21,11 +21,56 @@ pub struct Account {
 }
 
 /// Most common second-level public suffixes (a short list, not the full Public Suffix List):
-/// for these the registrable domain has three labels (`bbc.co.uk`).
+/// for these the registrable domain has three labels (`bbc.co.uk`, `name.github.io`).
 const SECOND_LEVEL: &[&str] = &[
-    "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.jp", "ne.jp", "or.jp",
-    "co.nz", "com.br", "com.mx", "com.ar", "com.tr", "co.in", "co.kr", "com.cn", "com.tw",
-    "com.hk", "co.za",
+    "co.uk",
+    "org.uk",
+    "ac.uk",
+    "gov.uk",
+    "com.au",
+    "net.au",
+    "org.au",
+    "co.jp",
+    "ne.jp",
+    "or.jp",
+    "co.nz",
+    "com.br",
+    "com.mx",
+    "com.ar",
+    "com.tr",
+    "co.in",
+    "co.kr",
+    "com.cn",
+    "com.tw",
+    "com.hk",
+    "co.za",
+    "co.il",
+    "com.pl",
+    "com.sg",
+    "com.my",
+    "co.id",
+    "co.th",
+    "com.ua",
+    "com.vn",
+    "com.ph",
+    "com.co",
+    "com.pe",
+    // Each name under these belongs to a different owner: cookies must not be shared.
+    "github.io",
+    "gitlab.io",
+    "pages.dev",
+    "workers.dev",
+    "web.app",
+    "firebaseapp.com",
+    "blogspot.com",
+    "netlify.app",
+    "vercel.app",
+    "herokuapp.com",
+    "onrender.com",
+    "fly.dev",
+    "neocities.org",
+    "azurewebsites.net",
+    "cloudfront.net",
 ];
 
 /// Registrable domain of a URL or host: `https://www.youtube.com/watch?v=x` →
@@ -118,6 +163,11 @@ mod tests {
         );
         assert_eq!(d("example.com.").as_deref(), Some("example.com"));
         assert_eq!(d("co.uk"), None);
+        assert_eq!(
+            d("https://name.github.io/x").as_deref(),
+            Some("name.github.io")
+        );
+        assert_eq!(d("github.io"), None);
         assert_eq!(d("http://127.0.0.1:8080/x"), None);
         assert_eq!(d("http://[::1]/x"), None);
         assert_eq!(d("localhost"), None);

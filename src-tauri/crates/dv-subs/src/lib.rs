@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use dv_core::download::safe_dir_name;
-use dv_core::subscription::{CHECK_WINDOW, FeedItem, select_new};
+use dv_core::subscription::{CATCH_UP_WINDOW, CHECK_WINDOW, FeedItem, READ_WINDOW, select_new};
 use dv_core::{
     ErrorCode, FormatRequest, NewDownload, Settings, Subscription, SubscriptionChecked,
     SubscriptionId, UserError,
@@ -173,30 +173,18 @@ impl<H: SubsHost> Checker<H> {
         tools: &AnalyzeTools,
     ) -> Result<(String, u32), FeedError> {
         let sub = &record.subscription;
-        let feed = fetch_feed(&sub.url, tools).await?;
+        let (feed, all_ids, seen) = self.read(sub, first_check, tools).await?;
         let title = feed
             .title
             .clone()
             .or_else(|| sub.title.clone())
             .unwrap_or_else(|| sub.url.clone());
 
-        // Without the upcoming ones: see `select_new`.
-        let all_ids: Vec<String> = feed
-            .items
-            .iter()
-            .filter(|item| !item.upcoming)
-            .map(|item| item.id.clone())
-            .collect();
-        let seen = self
-            .store
-            .seen_among(&sub.id, &all_ids)
-            .await
-            .map_err(|err| internal_error(&err))?;
         // Without a title but with recorded items: the outcome of the first check was not saved.
         let first_check = first_check && seen.is_empty();
         let unrecorded = all_ids.len() - seen.len();
         let chosen = select_new(
-            candidates(&feed, first_check, record.items_known, unrecorded),
+            candidates(&feed, first_check, record.items_known, unrecorded, &seen),
             |id| seen.contains(id),
             first_check,
             record.download_latest,
@@ -226,6 +214,38 @@ impl<H: SubsHost> Checker<H> {
         Ok((title, u32::try_from(queued).unwrap_or(u32::MAX)))
     }
 
+    /// Reads the feed: with it, the ids to record (not the pending items: see `select_new`) and
+    /// those already recorded. If none of a channel is, more came out than were read: a second
+    /// read goes further back.
+    async fn read(
+        &self,
+        sub: &Subscription,
+        first_check: bool,
+        tools: &AnalyzeTools,
+    ) -> Result<(Feed, Vec<String>, HashSet<String>), FeedError> {
+        let mut window = READ_WINDOW;
+        loop {
+            let feed = fetch_feed(&sub.url, window, tools).await?;
+            let ids: Vec<String> = feed
+                .items
+                .iter()
+                .filter(|item| !item.is_pending(sub.skip_live))
+                .map(|item| item.id.clone())
+                .collect();
+            let seen = self
+                .store
+                .seen_among(&sub.id, &ids)
+                .await
+                .map_err(|err| internal_error(&err))?;
+            // Fewer items than asked for: the channel has no others.
+            let cut = feed.items.len() >= window as usize;
+            if first_check || feed.whole || !cut || !seen.is_empty() || window == CATCH_UP_WINDOW {
+                return Ok((feed, ids, seen));
+            }
+            window = CATCH_UP_WINDOW;
+        }
+    }
+
     /// Subscriptions due now (active, never checked or with the interval elapsed).
     pub async fn due(&self) -> Result<Vec<SubscriptionId>, SubsError> {
         let due = self.store.due_subscriptions(now_ms()).await?;
@@ -235,18 +255,33 @@ impl<H: SubsHost> Checker<H> {
 
 /// Items that a check may queue.
 ///
+/// Of a channel, the latest [`CHECK_WINDOW`] and those that came out after the last known one: the
+/// others were read only to be recorded. If none is known, the first ones only, so that a channel
+/// whose ids changed does not fill the queue.
+///
 /// A subscription made when only the first items of a list were read knows none of the others: on
 /// its first whole read only those first ones count, as before, and the rest is just recorded. A
 /// video added elsewhere in the list since the last check cannot be told from the old ones, and is
 /// not downloaded. The same goes for a list whose previous read may have lost a page, if too many
 /// items look new: a few are the news of a list that hides some of its videos.
-fn candidates(feed: &Feed, first_check: bool, known: ItemsKnown, unrecorded: usize) -> &[FeedItem] {
+fn candidates<'a>(
+    feed: &'a Feed,
+    first_check: bool,
+    known: ItemsKnown,
+    unrecorded: usize,
+    seen: &HashSet<String>,
+) -> &'a [FeedItem] {
+    if !first_check && !feed.whole {
+        let news = feed.items.iter().position(|item| seen.contains(&item.id));
+        let count = news.unwrap_or_default().max(CHECK_WINDOW as usize);
+        return &feed.items[..count.min(feed.items.len())];
+    }
     let knows_all = match known {
         ItemsKnown::All => true,
         ItemsKnown::Incomplete => unrecorded <= CHECK_WINDOW as usize,
         ItemsKnown::First => false,
     };
-    if first_check || knows_all || !feed.whole {
+    if first_check || knows_all {
         &feed.items
     } else {
         feed.first_listed()

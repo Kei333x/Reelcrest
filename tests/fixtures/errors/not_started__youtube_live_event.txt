@@ -1,2 +1,2 @@
-# source: yt-dlp source yt_dlp/extractor/youtube/_video.py (playabilityStatus reason LIVE_STREAM_OFFLINE inoltrato da yt-dlp)
+# source: yt-dlp source yt_dlp/extractor/youtube/_video.py (playabilityStatus reason LIVE_STREAM_OFFLINE forwarded by yt-dlp)
 ERROR: [youtube] XXXXXXXXXXX: This live event will begin in 3 hours.

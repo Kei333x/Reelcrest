@@ -1056,3 +1056,28 @@ async fn version_checks_unpack_in_the_folder_of_the_app() {
         assert_eq!(Path::new(line), expected);
     }
 }
+
+/// The version saved by an earlier run replaces `--version` as long as the file is the same.
+#[tokio::test]
+async fn saved_version_is_used_while_the_file_is_the_same() {
+    let dirs = Dirs::new("saved-version").with_user("FAIL");
+    let user = dirs.user();
+    assert_eq!(dv_sidecar::known_ytdlp_version(&user), None);
+    let meta = std::fs::metadata(&user).unwrap();
+    let modified = meta
+        .modified()
+        .unwrap()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap();
+    let mut known = dv_sidecar::KnownVersion {
+        version: Version::parse("2026.10.26").unwrap(),
+        len: meta.len() + 1,
+        modified: modified.as_nanos().to_string(),
+    };
+    assert!(!dv_sidecar::remember_ytdlp_version(&user, &known));
+    assert_eq!(version_of(&user).await, None);
+    known.len = meta.len();
+    assert!(dv_sidecar::remember_ytdlp_version(&user, &known));
+    assert_eq!(version_of(&user).await.as_deref(), Some("2026.10.26"));
+    assert_eq!(dv_sidecar::known_ytdlp_version(&user), Some(known));
+}

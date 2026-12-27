@@ -1,11 +1,14 @@
 //! System tray icon and main window visibility.
 
+use dv_core::settings::Language;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
 use crate::downloads::Downloads;
+use crate::texts::texts;
 
+const TRAY_ID: &str = "main";
 const MENU_SHOW: &str = "show";
 const MENU_PAUSE_ALL: &str = "pause_all";
 const MENU_RESUME_ALL: &str = "resume_all";
@@ -24,16 +27,30 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
-/// Creates the system tray icon with its menu.
-pub fn setup(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, MENU_SHOW, "Show Reelcrest", true, None::<&str>)?;
-    let pause = MenuItem::with_id(app, MENU_PAUSE_ALL, "Pause all", true, None::<&str>)?;
-    let resume = MenuItem::with_id(app, MENU_RESUME_ALL, "Resume all", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
+fn menu(app: &AppHandle, language: Language) -> tauri::Result<Menu<tauri::Wry>> {
+    let texts = texts(language);
+    let show = MenuItem::with_id(app, MENU_SHOW, texts.show, true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, MENU_PAUSE_ALL, texts.pause_all, true, None::<&str>)?;
+    let resume = MenuItem::with_id(app, MENU_RESUME_ALL, texts.resume_all, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, MENU_QUIT, texts.quit, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &pause, &resume, &separator, &quit])?;
+    Menu::with_items(app, &[&show, &pause, &resume, &separator, &quit])
+}
 
-    let mut builder = TrayIconBuilder::with_id("main")
+/// Rewrites the menu in another language.
+pub fn set_language(app: &AppHandle, language: Language) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    if let Err(err) = menu(app, language).and_then(|menu| tray.set_menu(Some(menu))) {
+        log::warn!("tray menu not translated: {err}");
+    }
+}
+
+/// Creates the system tray icon with its menu.
+pub fn setup(app: &AppHandle, language: Language) -> tauri::Result<()> {
+    let menu = menu(app, language)?;
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Reelcrest")
         .menu(&menu)
         .show_menu_on_left_click(false)

@@ -39,7 +39,7 @@ depend on them.
 - at video level: `http_headers`, `cookies`, `_format_sort_fields`, `requested_*` are dropped; `url` and
   `manifest_url` (the signed media URL on single-format sites) become `https://redacted.invalid/`;
 - `subtitles.*[].url` and `automatic_captions.*[].url` become `https://redacted.invalid/` (on YouTube they are signed);
-- `cookies`, `http_headers` and `__x_forwarded_for_ip` are dropped from every object at any depth;
+- `cookies`, `http_headers`, `__x_forwarded_for_ip` and `epoch` (time of the capture) are dropped from every object at any depth;
 - `comments` are dropped, `description` is replaced by a placeholder, and email addresses anywhere in the
   file become `user@example.com`;
 - for samples whose uploader is a private person, every uploader, channel, creator and artist field and URL

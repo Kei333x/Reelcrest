@@ -16,8 +16,8 @@ const OLD_WEBVIEW: &str = "io.github.kei333x.downvid";
 
 #[derive(Debug, thiserror::Error)]
 #[error(
-    "The downloads and settings of downVID could not be moved to Reelcrest. Close downVID, also from the \
-     icon near the clock, and start Reelcrest again.\n\n{path}: {source}"
+    "The downloads and settings of downVID could not be moved to Reelcrest. Quit downVID, \
+     including from its tray icon, and start Reelcrest again.\n\n{path}: {source}"
 )]
 pub(crate) struct MoveError {
     path: PathBuf,
@@ -33,13 +33,17 @@ pub(crate) fn move_data(roaming: &Path, local: &Path) -> Result<bool, MoveError>
     if new.exists() || !(old.join(OLD_DATABASE).exists() || old.join(NEW_DATABASE).exists()) {
         return Ok(false);
     }
-    // The log goes before the database: without it, the latest changes would be lost. If downVID is
-    // running it holds these files open, and nothing has been moved yet.
-    for suffix in ["-wal", "-shm", ""] {
-        rename(
-            &old.join(format!("{OLD_DATABASE}{suffix}")),
-            &old.join(format!("{NEW_DATABASE}{suffix}")),
-        )?;
+    // Already renamed by an interrupted move: if downVID was started since, it made a new empty
+    // database, whose log must never be put next to this one.
+    if !old.join(NEW_DATABASE).exists() {
+        // The log goes before the database: without it, the latest changes would be lost. If downVID
+        // is running it normally holds these files open, and nothing has been moved yet.
+        for suffix in ["-wal", "-shm", ""] {
+            rename(
+                &old.join(format!("{OLD_DATABASE}{suffix}")),
+                &old.join(format!("{NEW_DATABASE}{suffix}")),
+            )?;
+        }
     }
     let (old_local, new_local) = (local.join(OLD_NAME), local.join(NEW_NAME));
     fs::create_dir_all(&new_local).map_err(|source| MoveError {
@@ -176,6 +180,20 @@ mod tests {
         assert!(profile.move_data().unwrap());
         assert!(profile.has("roaming/Reelcrest/reelcrest.db-wal"));
         assert!(profile.has("local/Reelcrest/temp/job/video.part"));
+    }
+
+    #[test]
+    fn the_log_of_a_newer_database_is_left_alone() {
+        let profile = old_profile("foreign-log");
+        let old = profile.0.join("roaming/downVID");
+        fs::remove_file(old.join("downvid.db-wal")).unwrap();
+        fs::rename(old.join("downvid.db"), old.join("reelcrest.db")).unwrap();
+        // downVID started again after the interruption.
+        profile.write("roaming/downVID/downvid.db");
+        profile.write("roaming/downVID/downvid.db-wal");
+        assert!(profile.move_data().unwrap());
+        assert!(profile.has("roaming/Reelcrest/reelcrest.db"));
+        assert!(!profile.has("roaming/Reelcrest/reelcrest.db-wal"));
     }
 
     #[cfg(windows)]

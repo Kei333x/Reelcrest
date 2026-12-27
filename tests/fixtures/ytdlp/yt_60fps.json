@@ -2781,7 +2781,6 @@
  "is_live": false,
  "was_live": false,
  "_has_drm": null,
- "epoch": 1793117932,
  "format": "401 - 3840x2160 (2160p60)+258 - audio only (high)",
  "format_id": "401+258",
  "ext": "mp4",

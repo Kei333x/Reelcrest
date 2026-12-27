@@ -12,8 +12,9 @@
 //! there is no main video, the list links are tried with yt-dlp and become a playlist,
 //! without showing the window (see [`wait_or_list`]). The queue does not search for lists.
 //!
-//! Window rules: no downloads, no new windows (ad popups), `http(s)` only, audio always muted
-//! (the script mutes it). The window is always destroyed at the end.
+//! Window rules: no downloads, no new windows (ad popups), no permissions (camera, microphone,
+//! position: `WebView2` would remember a consent), `http(s)` only, audio always muted (the script
+//! mutes it). The window is always destroyed at the end.
 
 use std::future::Future;
 use std::path::Path;
@@ -28,8 +29,11 @@ use dv_extractor::capture::{
     CaptureNeed, CaptureReport, has_main_video, list_links, needs_user, parse_page_report,
     wants_list_check,
 };
-use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use dv_extractor::host::is_private_host;
+use tauri::webview::{NewWindowResponse, PermissionResponse};
+use tauri::{
+    AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tokio::sync::watch;
 use tokio::time::Instant;
 
@@ -49,7 +53,8 @@ const INTERACTIVE_PHASE: Duration = Duration::from_secs(120);
 /// Wait after the main video is found: the last durations and manifests arrive.
 const SETTLE: Duration = Duration::from_millis(1500);
 
-const WINDOW_TITLE: &str = "Reelcrest: start the video, then close this window";
+/// Start of the labels of the search windows.
+const LABEL_PREFIX: &str = "capture-";
 
 static NEXT_WINDOW: AtomicU64 = AtomicU64::new(0);
 
@@ -173,7 +178,10 @@ async fn search(
             return PageFind::Nothing;
         }
     };
-    let label = format!("capture-{}", NEXT_WINDOW.fetch_add(1, Ordering::Relaxed));
+    let label = format!(
+        "{LABEL_PREFIX}{}",
+        NEXT_WINDOW.fetch_add(1, Ordering::Relaxed)
+    );
     let (tx, mut rx) = watch::channel(Seen::default());
     let tx = Arc::new(tx);
     let title_tx = Arc::clone(&tx);
@@ -273,6 +281,7 @@ fn build_window(
     title_tx: Arc<watch::Sender<Seen>>,
 ) -> tauri::Result<WebviewWindow> {
     let page_is_private = is_private_host(&target);
+    let title = window_title(&target);
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(target));
     // The page goes through the same proxy as yt-dlp (same country, same addresses): arguments
     // from `webview_proxy`, which replace wry's defaults.
@@ -280,7 +289,7 @@ fn build_window(
         builder = builder.additional_browser_args(&args);
     }
     builder
-        .title(WINDOW_TITLE)
+        .title(title)
         .inner_size(1100.0, 750.0)
         .center()
         .visible(false)
@@ -291,6 +300,13 @@ fn build_window(
         .on_download(|_, _| false)
         .on_navigation(allows_navigation)
         .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_permission_request(|_, _| PermissionResponse::Deny)
+        // There is no address bar: the title says which site the window shows.
+        .on_page_load(|window, payload| {
+            if let Err(err) = window.set_title(&window_title(payload.url())) {
+                log::warn!("video search: {err}");
+            }
+        })
         .on_document_title_changed(move |_, title| {
             if let Some(mut page) = parse_page_report(&title) {
                 drop_local_items(&mut page.report, page_is_private);
@@ -301,6 +317,25 @@ fn build_window(
             }
         })
         .build()
+}
+
+/// Title of the search window for the page it shows: the site first, as in the sign-in window.
+fn window_title(url: &Url) -> String {
+    format!(
+        "{}: start the video, then close this window",
+        crate::auth::site_label(url)
+    )
+}
+
+/// Closes the search windows: they cannot change network after a change of proxy.
+pub(crate) fn close_windows(app: &AppHandle) {
+    for (label, window) in app.webview_windows() {
+        if label.starts_with(LABEL_PREFIX)
+            && let Err(err) = window.destroy()
+        {
+            log::warn!("video search: closing the window failed: {err}");
+        }
+    }
 }
 
 /// Address to open in the window: `None` if it is not a URL or the window could not
@@ -320,48 +355,6 @@ fn drop_local_items(report: &mut CaptureReport, page_is_private: bool) {
         Url::parse(&item.url)
             .is_ok_and(|url| allows_navigation(&url) && (page_is_private || !is_private_host(&url)))
     });
-}
-
-/// Hosts of the local network: private, link-local and carrier-grade NAT addresses, names
-/// without a dot and the suffixes reserved for local use.
-fn is_private_host(url: &Url) -> bool {
-    let Some(host) = url.host_str() else {
-        return true;
-    };
-    let host = host.trim_end_matches('.').to_ascii_lowercase();
-    let ip = host.trim_start_matches('[').trim_end_matches(']');
-    let private_v4 = |ip: std::net::Ipv4Addr| {
-        let [a, b, ..] = ip.octets();
-        ip.is_private()
-            || ip.is_link_local()
-            || ip.is_broadcast()
-            || (a == 100 && (64..128).contains(&b))
-            || (a == 198 && (18..20).contains(&b))
-    };
-    // IPv4 addresses inside IPv6 ones: mapped, compatible and NAT64.
-    let embedded_v4 = |ip: std::net::Ipv6Addr| {
-        let nat64 = ip.segments().starts_with(&[0x64, 0xff9b, 0, 0, 0, 0]);
-        if nat64 {
-            ip.octets().last_chunk::<4>().map(|last| (*last).into())
-        } else {
-            ip.to_ipv4()
-        }
-    };
-    match ip.parse::<std::net::IpAddr>() {
-        Ok(std::net::IpAddr::V4(ip)) => private_v4(ip),
-        Ok(std::net::IpAddr::V6(ip)) => {
-            ip.is_unique_local()
-                || ip.is_unicast_link_local()
-                || (ip.segments()[0] & 0xffc0) == 0xfec0
-                || embedded_v4(ip).is_some_and(private_v4)
-        }
-        Err(_) => {
-            !host.contains('.')
-                || [".local", ".lan", ".internal", ".home.arpa"]
-                    .iter()
-                    .any(|suffix| host.ends_with(suffix))
-        }
-    }
 }
 
 /// Browser arguments for a window that must respect the user's proxy: `None` without a proxy,

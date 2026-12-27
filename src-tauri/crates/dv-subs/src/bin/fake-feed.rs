@@ -1,10 +1,9 @@
 //! Fake yt-dlp for the subscription tests. Never used by the app.
 //!
-//! Ignores its arguments, except for recording them in `args.txt` (and its `TEMP` in `temp.txt`),
-//! and behaves according to the
-//! files next to the executable (so each test uses a copy with its own configuration and can
+//! Ignores its arguments, except for `--playlist-end` and for recording them in `args.txt` (and its
+//! `TEMP` in `temp.txt`), and behaves according to the files next to the executable (so each test uses a copy with its own configuration and can
 //! change the feed between one check and the next):
-//! - `feed.json`: printed on stdout (exit code 0);
+//! - `feed.json`: printed on stdout, cut at `--playlist-end` (exit code 0; one line per entry);
 //! - `error.txt`: if present, its content goes to stderr and the exit code is 1 (it takes
 //!   precedence); the same happens if the URL (last argument) contains `broken`;
 //! - neither: network error.
@@ -42,12 +41,29 @@ fn main() -> ExitCode {
     }
     if let Ok(feed) = fs::read_to_string(dir.join("feed.json")) {
         // A single line, like `-J`.
-        println!("{}", feed.replace(['\r', '\n'], " "));
+        println!("{}", cut(&feed, &args).replace(['\r', '\n'], " "));
         ExitCode::SUCCESS
     } else {
         eprintln!(
             "ERROR: Unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>"
         );
         ExitCode::from(1)
+    }
+}
+
+/// Leaves only the entries that `--playlist-end` asks for: each has its own line, between the first
+/// and the last one.
+fn cut(feed: &str, args: &[String]) -> String {
+    let end: Option<usize> = args
+        .windows(2)
+        .find(|pair| pair[0] == "--playlist-end")
+        .and_then(|pair| pair[1].parse().ok());
+    let lines: Vec<&str> = feed.lines().collect();
+    match (end, lines.as_slice()) {
+        (Some(end), [first, entries @ .., last]) if entries.len() > end => {
+            let kept = entries[..end].concat();
+            format!("{first}{}{last}", kept.trim_end_matches(','))
+        }
+        _ => feed.to_owned(),
     }
 }

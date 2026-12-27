@@ -679,3 +679,60 @@ async fn completed_video_without_sound_carries_a_notice() {
     );
     queue.shutdown().await;
 }
+
+/// The same video in another quality has the same file name: yt-dlp keeps the old file, and the row
+/// must not pass for a normal download.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn file_that_was_already_there_carries_a_notice() {
+    let h = Harness::new(
+        "already-there",
+        &[
+            ("FAKE_YTDLP_KEEP_EXISTING", "1"),
+            ("FAKE_YTDLP_NO_PROGRESS", "1"),
+            // Subtitles are downloaded even then.
+            ("FAKE_YTDLP_SUBS", "1"),
+        ],
+    )
+    .await;
+    std::fs::create_dir_all(&h.output).unwrap();
+    let file = h.output.join(FINAL_FILE);
+    std::fs::write(&file, b"720p").unwrap();
+    make_old(&file);
+    let queue = h.start(h.config()).await;
+    let id = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    h.sink.wait_status(&id, S::Done).await;
+    assert_eq!(h.row(&id).await.notice, Some(DownloadNotice::AlreadyThere));
+    assert_eq!(std::fs::read(&file).unwrap(), b"720p");
+    queue.shutdown().await;
+}
+
+/// Data arrived, so the file is new even if Windows gave it the creation time of a deleted one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn downloaded_file_with_an_old_creation_time_has_no_notice() {
+    let h = Harness::new("tunneled", &[("FAKE_YTDLP_KEEP_EXISTING", "1")]).await;
+    std::fs::create_dir_all(&h.output).unwrap();
+    let file = h.output.join(FINAL_FILE);
+    std::fs::write(&file, b"video").unwrap();
+    make_old(&file);
+    let queue = h.start(h.config()).await;
+    let id = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    h.sink.wait_status(&id, S::Done).await;
+    assert_eq!(h.row(&id).await.notice, None);
+    queue.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn file_of_two_downloads_is_deleted_only_with_the_last_one() {
+    let h = Harness::new("shared-file", &[("FAKE_YTDLP_KEEP_EXISTING", "1")]).await;
+    let queue = h.start(h.config()).await;
+    let first = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    h.sink.wait_status(&first, S::Done).await;
+    let second = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    h.sink.wait_status(&second, S::Done).await;
+    let file = h.output.join(FINAL_FILE);
+    queue.remove(&second, true).await.unwrap();
+    assert!(file.exists());
+    queue.remove(&first, true).await.unwrap();
+    assert!(!file.exists());
+    queue.shutdown().await;
+}

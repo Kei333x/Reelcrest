@@ -1,7 +1,5 @@
-import type { Translations } from "./it";
-
-/** English UI texts. Same keys as `it.ts` (a test enforces it). */
-export const en: Translations = {
+/** English UI texts, the default. They define the shape of the translations. */
+export const en = {
   common: {
     close: "Close",
     cancel: "Cancel",
@@ -56,6 +54,7 @@ export const en: Translations = {
     progressOf: "Progress of {{title}}",
     subtitlesOf: "Subtitles: {{languages}}",
     noSound: "No sound in this video",
+    alreadyThere: "This file was already in the folder: nothing was downloaded",
     settings: "Settings",
     smartMode: "Smart Mode",
     importList: "Import URL list…",
@@ -187,7 +186,7 @@ export const en: Translations = {
       proxy: "Proxy",
       proxyPlaceholder: "http://host:port or socks5://host:port",
       proxyHint:
-        "Used for downloads, sign-in windows and updates. With a proxy, video thumbnails are not loaded.",
+        "Used for downloads, sign-in and page search windows, and updates. With a proxy, video thumbnails are not loaded.",
     },
     advanced: {
       filenameTemplate: "File name template",
@@ -220,6 +219,8 @@ export const en: Translations = {
     upToDate: "yt-dlp is already up to date ({{version}})",
     restartNeeded: "Restart Reelcrest to use it for new downloads",
     autoUpdated: "yt-dlp updated to version {{version}}",
+    autoUpdatedRestart:
+      "yt-dlp updated to version {{version}}. Restart Reelcrest to use it for new downloads.",
     loadError: "Unable to read the components status.",
   },
   subscriptions: {
@@ -277,3 +278,5 @@ export const en: Translations = {
     },
   },
 };
+
+export type Translations = typeof en;

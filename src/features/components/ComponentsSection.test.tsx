@@ -140,7 +140,12 @@ describe("ComponentsSection", () => {
     renderHook(() => useSidecarUpdateEvents(), { wrapper });
     await waitFor(() => expect(handlers.length).toBe(1));
     const spy = vi.spyOn(client, "invalidateQueries");
-    const payload: SidecarUpdated_Serialize = { name: "yt-dlp", from: "1", to: "2026.03.03" };
+    const payload: SidecarUpdated_Serialize = {
+      name: "yt-dlp",
+      from: "1",
+      to: "2026.03.03",
+      restartNeeded: false,
+    };
     await act(async () => handlers[0]?.({ payload }));
     expect(spy).toHaveBeenCalledWith({ queryKey: ["sidecars"] });
     expect(useToast.getState().toast).toMatchObject({

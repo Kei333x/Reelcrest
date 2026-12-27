@@ -127,11 +127,16 @@ impl Env {
 
     /// Like [`Self::set_entries`], for a site that says how many items the list has.
     fn set_list(&self, entries: &[serde_json::Value], count: Option<u32>) {
-        let feed = serde_json::json!({
-            "_type": "playlist", "title": "Channel - Videos", "entries": entries,
-            "playlist_count": count,
-        });
-        std::fs::write(self.dir.join("feed.json"), feed.to_string()).unwrap();
+        let count = serde_json::json!(count);
+        let entries: Vec<String> = entries.iter().map(ToString::to_string).collect();
+        // One line per entry: the fake yt-dlp cuts the list there.
+        let feed = format!(
+            r#"{{"_type":"playlist","title":"Channel - Videos","playlist_count":{count},"entries":[
+{}
+]}}"#,
+            entries.join(",\n")
+        );
+        std::fs::write(self.dir.join("feed.json"), feed).unwrap();
         let _ = std::fs::remove_file(self.dir.join("error.txt"));
     }
 
@@ -311,7 +316,7 @@ async fn first_check_with_two_latest_queues_them_oldest_first() {
 }
 
 #[tokio::test]
-async fn shorts_and_live_filters_skip_but_still_record() {
+async fn filters_skip_and_only_finished_items_are_recorded() {
     let env = Env::new().await;
     env.set_feed(&[("old", Some(600.0), false)]);
     let id = env.subscribe(0, true, true).await;
@@ -325,7 +330,8 @@ async fn shorts_and_live_filters_skip_but_still_record() {
     ]);
     assert_eq!(env.check(&id).await.new_items, 1);
     assert_eq!(env.queued().await, ["long"]);
-    assert_eq!(env.seen(&id, &["live", "short", "long"]).await, 3);
+    // Not the live stream: its recording will be new.
+    assert_eq!(env.seen(&id, &["live", "short", "long"]).await, 2);
     env.finish().await;
 }
 
@@ -712,7 +718,7 @@ async fn channel_keeps_the_window_of_the_latest_items() {
         env.set_entries(&numbered((2..=16).rev()));
         assert_eq!(env.check(&id).await.new_items, 1);
         assert_eq!(env.queued().await, vec!["v16"; n + 1]);
-        assert!(env.last_args().contains("--playlist-end 15"), "{url}");
+        assert!(env.last_args().contains("--playlist-end 30"), "{url}");
     }
     env.finish().await;
 }
@@ -735,5 +741,69 @@ async fn first_check_without_a_saved_outcome_does_not_queue_twice() {
     env.set_feed(&[("c", NONE, false), ("b", NONE, false), ("a", NONE, false)]);
     assert_eq!(env.check(&id).await.new_items, 1);
     assert_eq!(env.queued().await, ["c"]);
+    env.finish().await;
+}
+
+const CHANNEL: &str = "https://www.youtube.com/@channel";
+
+/// More videos than those of one read came out since the last check: a second read reaches the last
+/// known one, and only the new ones are downloaded.
+#[tokio::test]
+async fn channel_catches_up_after_a_long_pause() {
+    let env = Env::new().await;
+    let id = env.subscribed_before(CHANNEL, 1..=15).await;
+    env.set_entries(&numbered((1..=55).rev()));
+    assert_eq!(env.check(&id).await.new_items, 40);
+    let queued = env.queued().await;
+    assert_eq!(queued.first().map(String::as_str), Some("v16"));
+    assert_eq!(queued.last().map(String::as_str), Some("v55"));
+    assert!(env.last_args().contains("--playlist-end 150"));
+    env.finish().await;
+}
+
+/// No known id at all, however far back: the channel changed, not its videos.
+#[tokio::test]
+async fn channel_with_only_unknown_items_does_not_flood_the_queue() {
+    let env = Env::new().await;
+    let id = env.subscribed_before(CHANNEL, 1..=15).await;
+    env.set_entries(&numbered((1000..=1200).rev()));
+    assert_eq!(env.check(&id).await.new_items, 15);
+    assert_eq!(env.check(&id).await.new_items, 0);
+    env.finish().await;
+}
+
+/// When recent videos are removed, older ones move up in the list: they are not new.
+#[tokio::test]
+async fn old_items_that_move_up_are_not_downloaded() {
+    let env = Env::new().await;
+    env.set_entries(&numbered((1..=60).rev()));
+    let id = env.subscribe_url(CHANNEL, 0, false, false).await;
+    assert_eq!(env.check(&id).await.new_items, 0);
+    env.set_entries(&numbered((1..=55).rev()));
+    assert_eq!(env.check(&id).await.new_items, 0);
+    assert!(env.queued().await.is_empty());
+    env.finish().await;
+}
+
+/// A live stream that was skipped counts when it is over, wherever it is among the latest.
+#[tokio::test]
+async fn recording_of_a_skipped_live_stream_is_downloaded() {
+    let env = Env::new().await;
+    env.set_entries(&[entry("old", "not_live")]);
+    let id = env.subscribe(0, false, true).await;
+    env.check(&id).await;
+    env.set_entries(&[
+        entry("newer", "not_live"),
+        entry("show", "is_live"),
+        entry("old", "not_live"),
+    ]);
+    assert_eq!(env.check(&id).await.new_items, 1);
+    env.set_entries(&[
+        entry("newer", "not_live"),
+        entry("show", "was_live"),
+        entry("old", "not_live"),
+    ]);
+    assert_eq!(env.check(&id).await.new_items, 1);
+    assert_eq!(env.queued().await, ["newer", "show"]);
     env.finish().await;
 }

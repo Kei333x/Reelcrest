@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   enqueueSmart: vi.fn(),
   importUrlList: vi.fn(),
   analyzeUrl: vi.fn(),
+  cancelAnalysis: vi.fn(),
   defaultOutputDir: vi.fn(),
   enqueue: vi.fn(),
   pickFolder: vi.fn(),

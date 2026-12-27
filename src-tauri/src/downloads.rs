@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use dv_auth::CookieStore;
+use dv_core::settings::Language;
 use dv_core::{
     DownloadId, DownloadNotice, DownloadProgress, DownloadRow, DownloadStatus, Settings, UserError,
 };
@@ -22,6 +23,7 @@ use crate::MAIN_WINDOW;
 use crate::auth::Auth;
 use crate::sidecars::{self, YtDlpRuntime};
 use crate::subs::Subs;
+use crate::texts::{Texts, texts};
 
 /// Key in the `settings` table that holds the app settings.
 pub const SETTINGS_KEY: &str = "app";
@@ -70,6 +72,7 @@ pub struct Flags {
     clipboard_watch: AtomicBool,
     smart_mode: AtomicBool,
     close_to_tray: AtomicBool,
+    italian: AtomicBool,
 }
 
 impl Flags {
@@ -88,6 +91,8 @@ impl Flags {
             .store(settings.smart_mode, Ordering::Relaxed);
         self.close_to_tray
             .store(settings.close_to_tray, Ordering::Relaxed);
+        self.italian
+            .store(settings.language == Language::It, Ordering::Relaxed);
     }
 
     pub fn notifications(&self) -> bool {
@@ -104,6 +109,14 @@ impl Flags {
 
     pub fn close_to_tray(&self) -> bool {
         self.close_to_tray.load(Ordering::Relaxed)
+    }
+
+    pub fn language(&self) -> Language {
+        if self.italian.load(Ordering::Relaxed) {
+            Language::It
+        } else {
+            Language::En
+        }
     }
 }
 
@@ -124,6 +137,8 @@ pub struct Downloads {
     pub capture_profile: PathBuf,
     /// yt-dlp: path chosen at startup and the update mutex.
     pub ytdlp: YtDlpRuntime,
+    /// Analyses in progress, to stop them on request.
+    pub analyses: crate::api::Analyses,
 }
 
 /// Forwards queue events to the window and sends Windows notifications.
@@ -146,8 +161,9 @@ impl TauriSink {
         let store = self.store.clone();
         let id = id.clone();
         let message = error.map(|e| e.message.clone());
+        let texts = texts(self.flags.language());
         tauri::async_runtime::spawn(async move {
-            notify(&app, &store, &id, status, message).await;
+            notify(&app, &store, texts, &id, status, message).await;
         });
     }
 }
@@ -190,7 +206,10 @@ impl EventSink for TauriSink {
         match failed {
             [] => {}
             [(id, error)] => self.notify(id, DownloadStatus::Error, Some(error)),
-            _ => show_notification(&self.app, failures_text(failed.len()), None),
+            _ => {
+                let heading = texts(self.flags.language()).many_failed(failed.len());
+                show_notification(&self.app, heading, None);
+            }
         }
     }
 
@@ -215,22 +234,15 @@ pub fn should_notify(status: DownloadStatus, will_retry: bool, enabled: bool) ->
 
 /// Notification text for a finished or failed download.
 pub fn notification_text(
+    texts: &Texts,
     title: &str,
     status: DownloadStatus,
     error: Option<&str>,
 ) -> (String, Option<String>) {
     match status {
-        DownloadStatus::Done => (format!("Download completed: {title}"), None),
-        _ => (
-            format!("Download failed: {title}"),
-            error.map(str::to_owned),
-        ),
+        DownloadStatus::Done => (texts.completed(title), None),
+        _ => (texts.failed(title), error.map(str::to_owned)),
     }
-}
-
-/// Notification text for several downloads that failed.
-fn failures_text(count: usize) -> String {
-    format!("{count} downloads failed")
 }
 
 fn show_notification(app: &AppHandle, heading: String, body: Option<String>) {
@@ -246,6 +258,7 @@ fn show_notification(app: &AppHandle, heading: String, body: Option<String>) {
 async fn notify(
     app: &AppHandle,
     store: &Store,
+    texts: &Texts,
     id: &DownloadId,
     status: DownloadStatus,
     error: Option<String>,
@@ -258,7 +271,7 @@ async fn notify(
             "download".to_owned()
         }
     };
-    let (heading, body) = notification_text(&title, status, error.as_deref());
+    let (heading, body) = notification_text(texts, &title, status, error.as_deref());
     show_notification(app, heading, body);
 }
 
@@ -369,7 +382,7 @@ pub async fn init(app: AppHandle) -> Result<Downloads, InitError> {
     let ytdlp_started = std::time::Instant::now();
     sidecars::cleanup_at_startup(&dirs, &store).await;
     // The queue and subscriptions keep this choice until the next start (see `sidecars`).
-    let yt_dlp = sidecars::resolve(&dirs, &store, &settings).await;
+    let yt_dlp = sidecars::resolve_at_startup(&dirs, &store, &settings).await;
     log::info!(
         "yt-dlp in use: {} (chosen in {} ms)",
         yt_dlp
@@ -413,6 +426,7 @@ pub async fn init(app: AppHandle) -> Result<Downloads, InitError> {
         temp_root,
         capture_profile,
         ytdlp: YtDlpRuntime::new(yt_dlp),
+        analyses: crate::api::Analyses::default(),
     })
 }
 
@@ -588,17 +602,22 @@ mod tests {
 
     #[test]
     fn notification_texts() {
+        let en = texts(Language::En);
         assert_eq!(
-            notification_text("Clip", DownloadStatus::Done, None),
+            notification_text(en, "Clip", DownloadStatus::Done, None),
             ("Download completed: Clip".to_owned(), None)
         );
         assert_eq!(
-            notification_text("Clip", DownloadStatus::Error, Some("No network")),
+            notification_text(en, "Clip", DownloadStatus::Error, Some("No network")),
             (
                 "Download failed: Clip".to_owned(),
                 Some("No network".to_owned())
             )
         );
-        assert_eq!(failures_text(3), "3 downloads failed");
+        assert_eq!(en.many_failed(3), "3 downloads failed");
+        assert_eq!(
+            notification_text(texts(Language::It), "Clip", DownloadStatus::Done, None).0,
+            "Download completato: Clip"
+        );
     }
 }

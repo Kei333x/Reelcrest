@@ -1,5 +1,7 @@
-/** Italian UI texts. They define the shape of the translations: `en.ts` mirrors these keys. */
-export const it = {
+import type { Translations } from "./en";
+
+/** Italian UI texts. Same keys as `en.ts` (a test enforces it). */
+export const it: Translations = {
   common: {
     close: "Chiudi",
     cancel: "Annulla",
@@ -54,6 +56,7 @@ export const it = {
     progressOf: "Avanzamento di {{title}}",
     subtitlesOf: "Sottotitoli: {{languages}}",
     noSound: "Questo video non ha audio",
+    alreadyThere: "Il file era già nella cartella: non è stato scaricato nulla",
     settings: "Impostazioni",
     smartMode: "Smart Mode",
     importList: "Importa lista di URL…",
@@ -185,7 +188,7 @@ export const it = {
       proxy: "Proxy",
       proxyPlaceholder: "http://host:porta oppure socks5://host:porta",
       proxyHint:
-        "Usato per download, finestre di accesso e aggiornamenti. Con un proxy le miniature dei video non vengono caricate.",
+        "Usato per download, finestre di accesso e di ricerca nella pagina, e aggiornamenti. Con un proxy le miniature dei video non vengono caricate.",
     },
     advanced: {
       filenameTemplate: "Modello del nome del file",
@@ -218,6 +221,8 @@ export const it = {
     upToDate: "yt-dlp è già aggiornato ({{version}})",
     restartNeeded: "Riavvia Reelcrest per usarlo nei nuovi download",
     autoUpdated: "yt-dlp aggiornato alla versione {{version}}",
+    autoUpdatedRestart:
+      "yt-dlp aggiornato alla versione {{version}}. Riavvia Reelcrest per usarlo nei nuovi download.",
     loadError: "Impossibile leggere lo stato dei componenti.",
   },
   subscriptions: {
@@ -270,9 +275,7 @@ export const it = {
       skipLive: "Salta dirette",
       add: "Aggiungi",
       adding: "Aggiunta…",
-      firstCheck: "Primo controllo in corso, può richiedere qualche decina di secondi…",
+      firstCheck: "Primo controllo in corso, può richiedere fino a un minuto…",
     },
   },
 };
-
-export type Translations = typeof it;

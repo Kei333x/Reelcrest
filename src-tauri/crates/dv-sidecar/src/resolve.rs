@@ -233,6 +233,52 @@ pub async fn tool_version(tool: Tool, path: &Path, runtime: Option<&Path>) -> Op
     version
 }
 
+/// A yt-dlp version read in an earlier run of the app, with what identifies the file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KnownVersion {
+    pub version: Version,
+    pub len: u64,
+    /// Modification time in nanoseconds since the Unix epoch, as text (it does not fit a JSON
+    /// number).
+    pub modified: String,
+}
+
+fn modified_text(modified: Option<SystemTime>) -> Option<String> {
+    let since = modified?.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    Some(since.as_nanos().to_string())
+}
+
+/// The version of the yt-dlp at `path`, if this process has already read it.
+pub fn known_ytdlp_version(path: &Path) -> Option<KnownVersion> {
+    let key = cache_key(path)?;
+    let version = VERSION_CACHE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&key)?
+        .as_deref()
+        .and_then(Version::parse)?;
+    Some(KnownVersion {
+        version,
+        len: key.len,
+        modified: modified_text(key.modified)?,
+    })
+}
+
+/// Uses `known` for the yt-dlp at `path` if the file is still the same, `true` if so: running
+/// `--version` takes 1-2 s.
+pub fn remember_ytdlp_version(path: &Path, known: &KnownVersion) -> bool {
+    let Some(key) = cache_key(path).filter(|key| {
+        key.len == known.len && modified_text(key.modified).as_ref() == Some(&known.modified)
+    }) else {
+        return false;
+    };
+    VERSION_CACHE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(key, Some(known.version.to_string()));
+    true
+}
+
 /// Runs `program args` with `runtime` as `TEMP` (the user's one if it cannot be created) and
 /// returns the outcome and stdout (lines joined by `\n`).
 pub(crate) async fn run_capture(

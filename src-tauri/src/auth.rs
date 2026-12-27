@@ -33,7 +33,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use dv_auth::{AuthError, CookieRecord, CookieStore};
 use dv_core::{Account, ErrorCode, Settings, UserError, cookie_domain, cookie_matches};
-use tauri::webview::Cookie;
+use tauri::webview::{Cookie, PermissionResponse};
 use tauri::{
     AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -89,10 +89,22 @@ impl Auth {
         blocking(move || store.list()).await
     }
 
-    /// Deletes a domain's cookies (the login window profile is kept).
+    /// Deletes a domain's cookies. The login window profile, shared by the sites, still knows the
+    /// session: it is emptied when no account is left.
     pub async fn remove(&self, domain: String) -> Result<(), UserError> {
+        // Held until the end: no login window can open on the profile being emptied.
+        let _session = self.session.lock().await;
         let store = self.store.clone();
-        blocking(move || store.remove(&domain)).await
+        let profile = self.profile_dir.clone();
+        let in_use = self.app.get_webview_window(LOGIN_LABEL).is_some();
+        blocking(move || {
+            store.remove(&domain)?;
+            if !in_use && store.list().is_ok_and(|accounts| accounts.is_empty()) {
+                empty_dir(&profile);
+            }
+            Ok(())
+        })
+        .await
     }
 
     /// Closes the login window without saving.
@@ -263,6 +275,8 @@ pub async fn open(
         // than http(s).
         .on_download(|_, _| false)
         .on_navigation(allows_login_navigation)
+        // `WebView2` would remember a consent to the camera, the microphone or the position.
+        .on_permission_request(|_, _| PermissionResponse::Deny)
         // There is no address bar: the title says which site is asking for the password.
         .on_page_load(|window, payload| {
             if let Err(err) = window.set_title(&login_title(payload.url())) {
@@ -298,13 +312,37 @@ pub async fn open(
     Ok(())
 }
 
-/// Title of the login window for the page it shows. The registrable domain comes first, so a long
-/// host name made to look like another site cannot push it out of view.
+/// Title of the login window for the page it shows.
 fn login_title(url: &Url) -> String {
+    format!("Log in to {}", site_label(url))
+}
+
+/// Deletes what is in `dir`, not `dir`: its permissions are the restricted ones.
+fn empty_dir(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        // `file_type` does not follow links: only the link itself is deleted.
+        let result = if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            std::fs::remove_dir_all(&path)
+        } else {
+            std::fs::remove_file(&path)
+        };
+        if let Err(err) = result {
+            log::warn!("sign-in data not deleted: {err}");
+        }
+    }
+}
+
+/// Site of a page, for a window title. The registrable domain comes first, so a long host name
+/// made to look like another site cannot push it out of view.
+pub(crate) fn site_label(url: &Url) -> String {
     let host = url.host_str().unwrap_or_default();
     match cookie_domain(host) {
-        Some(domain) if domain != host => format!("Log in to {domain} ({host})"),
-        _ => format!("Log in to {host}"),
+        Some(domain) if domain != host => format!("{domain} ({host})"),
+        _ => host.to_owned(),
     }
 }
 

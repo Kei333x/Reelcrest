@@ -159,8 +159,10 @@ export function DownloadRow({
             ) : null}
           </div>
         )}
-        {row.status === "done" && row.notice === "noSound" ? (
-          <p className="truncate text-[13px] text-muted">{t("downloads.noSound")}</p>
+        {row.status === "done" && row.notice ? (
+          <p className="truncate text-[13px] text-muted" title={t(`downloads.${row.notice}`)}>
+            {t(`downloads.${row.notice}`)}
+          </p>
         ) : null}
       </div>
       <div

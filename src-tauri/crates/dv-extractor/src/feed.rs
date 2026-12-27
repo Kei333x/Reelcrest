@@ -4,8 +4,8 @@
 //! the tabs (Videos, Live, Shorts) as nested playlists without a `url`: to get the items you need
 //! the `/videos` tab (see [`feed_url`]).
 //!
-//! A channel lists the newest items first: the first [`CHECK_WINDOW`] are enough, and it may have
-//! tens of thousands. In a playlist the new items may be at the end or anywhere (sorted by hand),
+//! A channel lists the newest items first: the first ones are enough, and it may have tens of
+//! thousands. In a playlist the new items may be at the end or anywhere (sorted by hand),
 //! so it is read whole. An address counts as a playlist only if it says so ([`listing`]).
 //!
 //! "The latest N" of a `YouTube` playlist made by a user (`PL…`) are the **last** N: new videos are
@@ -20,12 +20,14 @@ use std::time::Duration;
 use dv_core::subscription::{CHECK_WINDOW, FeedItem};
 use dv_core::{ErrorCode, UserError};
 use serde_json::Value;
+use url::Url;
 
 use crate::analyze::{
     ANALYZE_TIMEOUT, AnalyzeTools, CookieCopy, cookies_copy, push_cookies, push_proxy, run,
     validate_url, yt_dlp_command,
 };
 use crate::errors::{classify_stderr, user_message};
+use crate::host::is_private_host;
 use crate::lenient;
 
 /// Maximum time to read the latest items of a channel.
@@ -43,7 +45,7 @@ pub struct Feed {
     pub title: Option<String>,
     /// Most recent first (see the module documentation).
     pub items: Vec<FeedItem>,
-    /// The list was read to its end, not only the latest [`CHECK_WINDOW`].
+    /// The list was read to its end, not only the latest items.
     pub whole: bool,
     /// The site counts more items than those received: some are hidden, or a page was lost.
     pub incomplete: bool,
@@ -132,7 +134,7 @@ pub fn feed_url(url: &str) -> String {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Listing {
     /// Channel, or a page that does not say what it is: the newest first, and the latest
-    /// [`CHECK_WINDOW`] are enough.
+    /// ones are enough.
     Channel,
     /// Playlist made by a user of `YouTube`: new items are added at the end.
     OldestFirst,
@@ -182,9 +184,11 @@ fn listing(url: &str) -> Listing {
 }
 
 /// `yt-dlp` arguments to read the feed of `url` (whether or not it already went through
-/// [`feed_url`]: this function applies it); `cookies` is the copy from [`cookies_copy`].
+/// [`feed_url`]: this function applies it); of a channel only the first `window` items are read;
+/// `cookies` is the copy from [`cookies_copy`].
 pub fn feed_args(
     url: &str,
+    window: u32,
     tools: &AnalyzeTools,
     cookies: Option<&Path>,
 ) -> Result<Vec<OsString>, UserError> {
@@ -192,7 +196,7 @@ pub fn feed_args(
     let mut args: Vec<OsString> = vec!["-J".into(), "--flat-playlist".into()];
     if listing(url) == Listing::Channel {
         args.push("--playlist-end".into());
-        args.push(CHECK_WINDOW.to_string().into());
+        args.push(window.to_string().into());
     }
     args.extend(
         [
@@ -269,6 +273,15 @@ fn feed_from_root(root: &Value) -> (Option<String>, Vec<FeedItem>) {
     (title, items)
 }
 
+/// A site must not make the app request the addresses of this computer or of the local network:
+/// its new items are downloaded without asking. A list that is itself there can.
+fn drop_local_items(list: &str, items: &mut Vec<FeedItem>) {
+    let is_private = |url: &str| Url::parse(url.trim()).is_ok_and(|url| is_private_host(&url));
+    if !is_private(list) {
+        items.retain(|item| !is_private(&item.url));
+    }
+}
+
 fn parse_entry(entry: &Value) -> Option<FeedItem> {
     let text = |key: &str| {
         entry
@@ -305,17 +318,18 @@ fn is_incomplete(root: &Value) -> bool {
         })
 }
 
-/// Reads the feed of `url`.
-pub async fn fetch_feed(url: &str, tools: &AnalyzeTools) -> Result<Feed, FeedError> {
+/// Reads the feed of `url`: of a channel, the latest `window` items.
+pub async fn fetch_feed(url: &str, window: u32, tools: &AnalyzeTools) -> Result<Feed, FeedError> {
     let timeout = match listing(url) {
         Listing::Channel => FEED_TIMEOUT,
         Listing::OldestFirst | Listing::NewestFirst => WHOLE_FEED_TIMEOUT,
     };
-    fetch_within(url, tools, timeout).await
+    fetch_within(url, window, tools, timeout).await
 }
 
 async fn fetch_within(
     url: &str,
+    window: u32,
     tools: &AnalyzeTools,
     timeout: Duration,
 ) -> Result<Feed, FeedError> {
@@ -327,6 +341,7 @@ async fn fetch_within(
     let spec = yt_dlp_command(tools)
         .args(feed_args(
             url,
+            window,
             tools,
             cookies.as_ref().map(CookieCopy::path),
         )?)
@@ -359,6 +374,7 @@ async fn fetch_within(
         .into());
     }
     let (title, mut items) = feed_from_root(&root);
+    drop_local_items(url, &mut items);
     let oldest_first = listing == Listing::OldestFirst;
     if oldest_first {
         items.reverse();
@@ -437,6 +453,32 @@ mod tests {
             "https://example.com/youtube.com/@x",
         ] {
             assert_eq!(feed_url(input), input, "{input}");
+        }
+    }
+
+    #[test]
+    fn items_on_the_local_network_are_dropped_unless_the_list_is_there() {
+        let item = |url: &str| FeedItem {
+            id: url.to_owned(),
+            title: None,
+            url: url.to_owned(),
+            duration_s: None,
+            live: false,
+            upcoming: false,
+        };
+        let all = [
+            "https://video.example/1",
+            "http://192.168.1.1/reboot",
+            "http://127.0.0.1:9000/x",
+        ]
+        .map(item);
+        for (list, kept) in [
+            ("https://video.example/channel", 1),
+            ("http://nas.local/videos", 3),
+        ] {
+            let mut items = all.to_vec();
+            drop_local_items(list, &mut items);
+            assert_eq!(items.len(), kept, "{list}");
         }
     }
 
@@ -563,10 +605,11 @@ mod tests {
 
     #[test]
     fn args_read_the_latest_window_and_put_url_last() {
-        let args = strings(&feed_args("https://www.youtube.com/@channel", &tools(), None).unwrap());
+        let args =
+            strings(&feed_args("https://www.youtube.com/@channel", 30, &tools(), None).unwrap());
         assert_eq!(
             &args[..4],
-            ["-J", "--flat-playlist", "--playlist-end", "15"]
+            ["-J", "--flat-playlist", "--playlist-end", "30"]
         );
         for flag in ["--ignore-config", "--no-plugin-dirs", "--no-warnings"] {
             assert!(args.contains(&flag.to_owned()), "{flag}");
@@ -614,7 +657,7 @@ mod tests {
             ("https://videos.example/showcase/123", false, false),
             ("https://videos.example/series/name", false, false),
         ] {
-            let args = strings(&feed_args(url, &tools(), None).unwrap());
+            let args = strings(&feed_args(url, 30, &tools(), None).unwrap());
             assert_eq!(args.contains(&"--playlist-end".to_owned()), window, "{url}");
             assert_eq!(listing(url) == Listing::OldestFirst, oldest_first, "{url}");
         }
@@ -654,7 +697,7 @@ mod tests {
             ("https://www.youtube.com/playlist?list=PL123", false),
             ("https://www.youtube.com/@channel", true),
         ] {
-            let err = fetch_within(url, &tools, Duration::from_millis(50))
+            let err = fetch_within(url, 30, &tools, Duration::from_millis(50))
                 .await
                 .unwrap_err();
             assert_eq!(err.error.code, ErrorCode::Network);
@@ -675,13 +718,13 @@ mod tests {
         };
         let url = "https://www.youtube.com/@channel";
         assert!(cookies_copy(url, &tools).unwrap().is_none());
-        let plain = strings(&feed_args(url, &tools, None).unwrap());
+        let plain = strings(&feed_args(url, 30, &tools, None).unwrap());
         assert!(!plain.contains(&"--cookies".to_owned()));
 
         let original = root.join("cookies").join("youtube.com.txt");
         std::fs::write(&original, "x").unwrap();
         let copy = cookies_copy(url, &tools).unwrap().unwrap();
-        let args = strings(&feed_args(url, &tools, Some(copy.path())).unwrap());
+        let args = strings(&feed_args(url, 30, &tools, Some(copy.path())).unwrap());
         let passed = args
             .windows(2)
             .find(|w| w[0] == "--cookies")
@@ -706,7 +749,7 @@ mod tests {
             temp_dir: Some(root.join("temp")),
             ..tools()
         };
-        let err = fetch_feed("https://www.youtube.com/@channel", &tools)
+        let err = fetch_feed("https://www.youtube.com/@channel", 30, &tools)
             .await
             .unwrap_err();
         assert_eq!(err.error.message, YT_DLP_MISSING);
@@ -722,8 +765,8 @@ mod tests {
 
     #[test]
     fn args_reject_invalid_urls() {
-        assert!(feed_args("channel", &tools(), None).is_err());
-        assert!(feed_args("--exec=calc", &tools(), None).is_err());
+        assert!(feed_args("channel", 30, &tools(), None).is_err());
+        assert!(feed_args("--exec=calc", 30, &tools(), None).is_err());
     }
 
     /// Real feed of a channel **root** (normalized to `/videos`): only with `DV_E2E=1`.
@@ -742,7 +785,7 @@ mod tests {
             temp_dir: None,
         };
         let Feed { title, items, .. } =
-            fetch_feed("https://www.youtube.com/@blenderstudio", &tools)
+            fetch_feed("https://www.youtube.com/@blenderstudio", 15, &tools)
                 .await
                 .unwrap();
         eprintln!("{title:?}: {} items", items.len());

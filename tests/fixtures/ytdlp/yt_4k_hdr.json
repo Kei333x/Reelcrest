@@ -2927,7 +2927,6 @@
  "is_live": false,
  "was_live": false,
  "_has_drm": null,
- "epoch": 1793117925,
  "format": "701 - 3840x2160 (2160p60 HDR)+251 - audio only (medium)",
  "format_id": "701+251",
  "ext": "webm",

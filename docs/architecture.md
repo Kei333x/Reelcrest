@@ -35,7 +35,8 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
   user and `SYSTEM`.
 - **A proxy covers everything.** When one is set, yt-dlp, its updater and the sign-in and page search windows go
   through it, WebRTC included, and thumbnails are not loaded. A window that cannot use that kind of proxy does not
-  open: nothing falls back to the direct connection.
+  open: nothing falls back to the direct connection. A change applies to the work that starts from then on: a
+  download in progress ends on the network it started on.
 
 ## Repository layout
 
@@ -65,7 +66,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
 | `dv-media` | Runs ffprobe to verify finished files. |
 | `dv-queue` | The download queue: scheduling, concurrency limits, retries, pause and resume. |
 | `dv-store` | SQLite persistence (history, queue state, subscriptions). |
-| `dv-subs` | Subscriptions and their periodic checks: the latest 15 items of a channel, the whole of a playlist. |
+| `dv-subs` | Subscriptions and their periodic checks: the latest items of a channel (30 read, up to 150 after a long pause), the whole of a playlist. |
 | `dv-sidecar` | Locating the helper executables, checking their versions and updating yt-dlp. |
 | `dv-auth` | Sign-in cookies: stored encrypted, exported to a temporary file for yt-dlp only while an analysis, a download or a subscription check needs them. The sign-in window they are read from is in `src-tauri/src/auth.rs`. |
 

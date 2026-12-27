@@ -5,12 +5,15 @@
 //! `--download-archive` file): this way the first check can record the backlog without
 //! downloading it.
 
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::choice::FormatRequest;
 use crate::download::SubtitleRequest;
 use crate::error::UserError;
+use crate::settings::FOLDER_NOT_ABSOLUTE;
 
 /// Subscription identifier (UUID v7 in text form).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Type)]
@@ -27,8 +30,14 @@ impl std::fmt::Display for SubscriptionId {
 pub const MIN_CHECK_MINUTES: u32 = 15;
 pub const MAX_CHECK_MINUTES: u32 = 7 * 24 * 60;
 
-/// Most recent items read at each check of a channel (`--playlist-end`); a playlist is read whole.
+/// Most recent items of a channel that a check may queue; a playlist is read whole.
 pub const CHECK_WINDOW: u32 = 15;
+/// Most recent items read at each check of a channel (`--playlist-end`): more than
+/// [`CHECK_WINDOW`], so that an old item that moves up when others are removed is already known.
+pub const READ_WINDOW: u32 = 2 * CHECK_WINDOW;
+/// Items read when none of the [`READ_WINDOW`] is known: more than those came out since the last
+/// check.
+pub const CATCH_UP_WINDOW: u32 = 10 * CHECK_WINDOW;
 
 /// Data to create a subscription.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -99,15 +108,23 @@ pub struct FeedItem {
     pub upcoming: bool,
 }
 
+impl FeedItem {
+    /// Not a finished video yet, and not to be downloaded now: upcoming or, with `skip_live`, live.
+    /// It counts as new when it is published (for a live stream, its recording).
+    #[must_use]
+    pub fn is_pending(&self, skip_live: bool) -> bool {
+        self.upcoming || (skip_live && self.live)
+    }
+}
+
 /// Decides which items of a check get queued (pure function).
 ///
 /// `items` is ordered from the most recent. `seen(id)` tells whether the id is already
 /// recorded. On the first check (`first_check`) only the `download_latest` most recent items are
 /// queued (after the filters); on later checks, all unseen ones. Returns the items to queue,
 /// oldest first (so the queue order follows publication order). Items dropped by the filters
-/// are not queued but must still be recorded as seen by the caller. Upcoming items are the
-/// exception: they cannot be downloaded yet, so they are never queued, and the caller must not
-/// record them, or they would be lost once published.
+/// are not queued but must still be recorded as seen by the caller, except those that are not
+/// final yet ([`FeedItem::is_pending`]), which would be lost once published.
 pub fn select_new(
     items: &[FeedItem],
     seen: impl Fn(&str) -> bool,
@@ -117,9 +134,7 @@ pub fn select_new(
     skip_live: bool,
 ) -> Vec<&FeedItem> {
     let is_short = |item: &FeedItem| item.duration_s.is_some_and(|d| d > 0.0 && d <= 60.0);
-    let keep = |item: &&FeedItem| {
-        !(item.upcoming || (skip_live && item.live) || (skip_shorts && is_short(item)))
-    };
+    let keep = |item: &&FeedItem| !(item.is_pending(skip_live) || (skip_shorts && is_short(item)));
     let mut chosen: Vec<&FeedItem> = if first_check {
         items
             .iter()
@@ -150,6 +165,13 @@ pub fn validate_new(new: &NewSubscription) -> Vec<String> {
     let url = new.url.trim().to_ascii_lowercase();
     if !(url.starts_with("http://") || url.starts_with("https://")) || url.contains(' ') {
         problems.push("The channel link is not valid.".to_owned());
+    }
+    if new
+        .output_dir
+        .as_deref()
+        .is_some_and(|dir| !Path::new(dir).is_absolute())
+    {
+        problems.push(FOLDER_NOT_ABSOLUTE.to_owned());
     }
     if !(MIN_CHECK_MINUTES..=MAX_CHECK_MINUTES).contains(&new.check_every_m) {
         problems.push(format!(
@@ -281,5 +303,9 @@ mod tests {
         new.check_every_m = 5;
         new.download_latest = 99;
         assert_eq!(validate_new(&new).len(), 3);
+        new.output_dir = Some(r"D:\Video".to_owned());
+        assert_eq!(validate_new(&new).len(), 3);
+        new.output_dir = Some("Video".to_owned());
+        assert_eq!(validate_new(&new).len(), 4);
     }
 }

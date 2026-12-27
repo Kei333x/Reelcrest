@@ -227,7 +227,15 @@ pub fn parse_report(document_title: &str) -> Option<CaptureReport> {
 pub fn parse_page_report(document_title: &str) -> Option<PageReport> {
     let json = document_title.strip_prefix(REPORT_PREFIX)?;
     let mut page: PageReport = lenient::from_str(json).ok()?;
-    page.report.items.retain(|c| {
+    page.report.items.retain_mut(|c| {
+        // The page can skip the script and write the address as it likes: programs disagree on the
+        // host of `http://a.example\@192.168.1.1/`. From here on there is one spelling only.
+        let Some(url) = Url::parse(&c.url).ok().filter(|url| {
+            url.username().is_empty() && url.password().is_none() && c.url.len() <= MAX_URL_LEN
+        }) else {
+            return false;
+        };
+        c.url = url.into();
         c.url.len() <= MAX_URL_LEN
             && validate_url(&c.url).is_ok()
             && c.has_extension(MEDIA_EXTENSIONS)
@@ -590,7 +598,7 @@ mod tests {
         })
     }
 
-    const PAGE: &str = "https://www.streaming.example/play/serie.kZBdr/W7h9lxL0aI";
+    const PAGE: &str = "https://www.streaming.example/play/show.kZBdr/W7h9lxL0aI";
 
     #[test]
     fn unsupported_link_needs_interactive_capture() {
@@ -790,21 +798,17 @@ mod tests {
 
     #[test]
     fn page_data_completes_the_analysis() {
-        let mut info = media("https://cdn.x/Ep_01_SUB_ITA.mp4", None);
+        let mut info = media("https://cdn.x/Ep_01.mp4", None);
         let report = CaptureReport {
             title: Some("  Series Episode 1  ".to_owned()),
             image: Some("https://img.x/cover.jpg".to_owned()),
             items: Vec::new(),
         };
-        apply_page(
-            &mut info,
-            &report,
-            &cand("https://cdn.x/Ep_01_SUB_ITA.mp4", 1440.0),
-        );
+        apply_page(&mut info, &report, &cand("https://cdn.x/Ep_01.mp4", 1440.0));
         assert_eq!(info.title, "Series Episode 1");
         assert_eq!(info.thumbnail.as_deref(), Some("https://img.x/cover.jpg"));
         assert_eq!(info.duration_s, Some(1440.0));
-        assert_eq!(info.webpage_url, "https://cdn.x/Ep_01_SUB_ITA.mp4");
+        assert_eq!(info.webpage_url, "https://cdn.x/Ep_01.mp4");
 
         // Without a page title the yt-dlp one stays; an invalid preview is ignored.
         let mut info = media("https://cdn.x/a.mp4", Some(10.0));
@@ -838,13 +842,13 @@ mod tests {
             "https://www.HOST/",
             "https://www.HOST/explore/",
             "https://www.HOST/reels/",
-            "https://www.HOST/accounts/login/?next=%2Fnome%2F",
+            "https://www.HOST/accounts/login/?next=%2Fname%2F",
             "https://www.HOST/name/",
             "https://www.HOST/name/reels/",
             "https://www.HOST/name/tagged/",
             "https://www.HOST/name/saved/",
             "https://about.HOST/",
-            "https://help.HOST/it/",
+            "https://help.HOST/en/",
             "https://www.facebook.example/name",
         ]);
         for (i, link) in links.iter_mut().enumerate() {
@@ -916,7 +920,7 @@ mod tests {
             "https://www.social.example/explore/",
             "https://www.social.example/explore/locations/",
             "https://www.social.example/reels/",
-            "https://www.social.example/accounts/login/?next=%2Fnome%2F",
+            "https://www.social.example/accounts/login/?next=%2Fname%2F",
             "https://www.social.example/accounts/emailsignup/",
             "https://www.social.example/name/",
             "https://www.social.example/name/reels/",
@@ -1138,6 +1142,28 @@ mod tests {
         assert_eq!(
             parse_report(r#"reelcrest-capture:{"items":[],"links":["https://a.example/1"]}"#),
             Some(CaptureReport::default())
+        );
+    }
+
+    /// Python reads `192.168.1.1` as the host of the first address, browsers `a.example`: yt-dlp
+    /// must get the spelling that was checked.
+    #[test]
+    fn address_with_two_readings_of_the_host_is_rewritten() {
+        let title = format!(
+            r#"{REPORT_PREFIX}{{"items":[
+                {{"url":"http://a.example\\@192.168.1.1/x.mp4","duration":900}},
+                {{"url":"http://user:pw@192.168.1.1/y.mp4","duration":900}},
+                {{"url":"https://cdn.example/z.mp4?sig=a%2Fb","duration":900}}
+            ]}}"#
+        );
+        let page = parse_page_report(&title).unwrap();
+        let urls: Vec<&str> = page.report.items.iter().map(|c| c.url.as_str()).collect();
+        assert_eq!(
+            urls,
+            [
+                "http://a.example/@192.168.1.1/x.mp4",
+                "https://cdn.example/z.mp4?sig=a%2Fb"
+            ]
         );
     }
 

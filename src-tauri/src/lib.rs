@@ -7,6 +7,7 @@ mod legacy;
 mod logging;
 mod sidecars;
 mod subs;
+mod texts;
 mod tray;
 
 use tauri::{Manager, RunEvent};
@@ -48,6 +49,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
         .commands(collect_commands![
             api::ping,
             api::analyze_url,
+            api::cancel_analysis,
             api::default_output_dir,
             api::enqueue,
             api::list_downloads,
@@ -115,10 +117,11 @@ fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         log::info!("data of downVID moved");
         api::settings::restore_autostart(app.handle(), &downloads);
     }
+    let language = downloads.flags.language();
     app.manage(downloads);
     // After `manage`: the task reads the shared state.
     sidecars::spawn_auto_check(app.handle().clone());
-    tray::setup(app.handle())?;
+    tray::setup(app.handle(), language)?;
     clipboard::spawn_watcher(app.handle().clone());
     Ok(())
 }

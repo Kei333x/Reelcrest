@@ -1141,7 +1141,7 @@ https://c.d",
         assert!(analyze(link, &tools).await.is_err());
         let list = verify_links(SOCIAL, None, &links(&[link]), &tools).await;
         assert_eq!(list.unwrap(), None);
-        assert!(crate::feed::fetch_feed(link, &tools).await.is_err());
+        assert!(crate::feed::fetch_feed(link, 15, &tools).await.is_err());
 
         let runtime = root.join("temp").join("runtime").display().to_string();
         let run = format!("{runtime};{runtime}");

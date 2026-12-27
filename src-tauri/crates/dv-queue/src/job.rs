@@ -647,13 +647,11 @@ async fn read_download(
     let mut escaped_path: Option<PathBuf> = None;
     // Videos at the address; the ones that the analysis told apart are complete on their own.
     let mut videos = 1;
+    let mut received_data = false;
     let is_item = marked_item(&row.url).is_some();
     // Queue time, not the time of this attempt: with `--continue` the `.part` (and thus the
     // creation date of the final file) may date back to an earlier attempt.
-    let started = u64::try_from(row.created_at).map_or_else(
-        |_| SystemTime::now(),
-        |ms| SystemTime::UNIX_EPOCH + Duration::from_millis(ms),
-    );
+    let started = queued_at(row);
     let allowed_dir = expected_dir(&row.output_dir, row.playlist.as_ref());
     let mut stall_armed = true;
     let stall = tokio::time::sleep(stall_timeout);
@@ -668,6 +666,7 @@ async fn read_download(
                 let text = line.into_text();
                 let parsed = classify_line(id, &text, from_stderr);
                 match &parsed {
+                    ProgressLine::Download(tick) => received_data |= tick.is_stream_data(),
                     ProgressLine::ListSize(Some(count)) if !is_item => videos = *count,
                     ProgressLine::ListSize(None) if !is_item => {
                         log::warn!("download {id}: first video of a list of unknown length");
@@ -740,6 +739,7 @@ async fn read_download(
         JobEnd::Complete(_) if videos > 1 => JobEnd::Failed(truncated_list(videos)),
         end => end,
     };
+    let end = note_already_there(id, end, final_path.as_deref(), received_data, started).await;
     let end = match escaped_path {
         Some(path) => reject_escaped(id, &path, started).await,
         None => end,
@@ -748,6 +748,34 @@ async fn read_download(
         .finish(inner, matches!(end, JobEnd::Complete(_)))
         .await;
     end
+}
+
+fn queued_at(row: &DownloadRow) -> SystemTime {
+    u64::try_from(row.created_at).map_or_else(
+        |_| SystemTime::now(),
+        |ms| SystemTime::UNIX_EPOCH + Duration::from_millis(ms),
+    )
+}
+
+/// yt-dlp takes a file with the same name for the one requested, whatever its quality: the user
+/// must know that nothing was downloaded. Both conditions are needed: Windows gives a file
+/// recreated within seconds the creation time of the old one.
+async fn note_already_there(
+    id: &DownloadId,
+    end: JobEnd,
+    path: Option<&str>,
+    received_data: bool,
+    started: SystemTime,
+) -> JobEnd {
+    match (end, path) {
+        (JobEnd::Complete(_), Some(path))
+            if !received_data && created_before(Path::new(path), started).await =>
+        {
+            log::warn!("download {id}: {path} was already there, nothing downloaded");
+            JobEnd::Complete(Some(DownloadNotice::AlreadyThere))
+        }
+        (end, _) => end,
+    }
 }
 
 /// The address turned out to be a list, of which only the first video was taken: a failure,

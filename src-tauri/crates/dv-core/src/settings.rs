@@ -3,6 +3,8 @@
 //! They are stored as a single JSON document (key `app` of the `settings` table). Fields missing
 //! from a JSON saved by an earlier version take their default value (`#[serde(default)]`).
 
+use std::path::Path;
+
 use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
 
@@ -18,6 +20,9 @@ pub enum Theme {
     Light,
     Dark,
 }
+
+/// A relative folder would depend on where the app was started from.
+pub(crate) const FOLDER_NOT_ABSOLUTE: &str = "Use a full path, like D:\\Video.";
 
 /// Interface language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
@@ -177,10 +182,12 @@ impl Settings {
                 "Use an address like http://host:port or socks5://host:port.",
             );
         }
-        if let Some(dir) = &self.output_dir
-            && dir.trim().is_empty()
-        {
-            fail("outputDir", "The folder cannot be empty.");
+        if let Some(dir) = &self.output_dir {
+            if dir.trim().is_empty() {
+                fail("outputDir", "The folder cannot be empty.");
+            } else if !Path::new(dir).is_absolute() {
+                fail("outputDir", FOLDER_NOT_ABSOLUTE);
+            }
         }
         if let Some(subs) = &self.smart_subtitles
             && subs.languages.iter().any(|l| {
@@ -289,6 +296,23 @@ mod tests {
 
     fn fields(settings: &Settings) -> Vec<String> {
         settings.validate().into_iter().map(|e| e.field).collect()
+    }
+
+    #[test]
+    fn folder_must_be_a_full_path() {
+        for (dir, valid) in [
+            (r"D:\Video", true),
+            (r"\\nas\video", true),
+            ("Video", false),
+            (r"..\Video", false),
+            ("D:Video", false),
+        ] {
+            let settings = Settings {
+                output_dir: Some(dir.to_owned()),
+                ..Settings::default()
+            };
+            assert_eq!(settings.validate().is_empty(), valid, "{dir}");
+        }
     }
 
     #[test]

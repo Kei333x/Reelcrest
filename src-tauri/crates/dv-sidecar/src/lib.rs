@@ -9,8 +9,8 @@ pub mod version;
 
 pub use locate::{RUNTIME_DIR, SearchDirs, Tool};
 pub use resolve::{
-    Channel, InstalledYtDlp, YtDlpChoice, YtDlpCopies, YtDlpPreference, resolve_ytdlp,
-    tool_version, ytdlp_version,
+    Channel, InstalledYtDlp, KnownVersion, YtDlpChoice, YtDlpCopies, YtDlpPreference,
+    known_ytdlp_version, remember_ytdlp_version, resolve_ytdlp, tool_version, ytdlp_version,
 };
 pub use update::{
     HttpOptions, UpdateAction, UpdateError, UpdateOutcome, UpdateSource, Updater, apply_update,

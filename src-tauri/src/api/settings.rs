@@ -68,6 +68,10 @@ pub async fn set_settings(
     apply_settings(&state, &settings).await;
     if settings.proxy != current.proxy {
         state.auth.proxy_changed(settings.proxy.as_deref()).await;
+        crate::capture::close_windows(&app);
+    }
+    if settings.language != current.language {
+        crate::tray::set_language(&app, settings.language);
     }
     let channel_changed = settings.ytdlp_channel != current.ytdlp_channel;
     *current = settings.clone();
@@ -437,7 +441,7 @@ mod tests {
 
     #[test]
     fn url_list_handles_bom_comments_duplicates_and_junk() {
-        let text = "\u{feff}# list\r\n  https://a.example/1  \r\n\r\nnot a url\r\nhttps://a.example/2\r\nhttps://a.example/1\r\n# https://c.it\r\nftp://x.it\r\nhttps://b.example/a b\r\n";
+        let text = "\u{feff}# list\r\n  https://a.example/1  \r\n\r\nnot a url\r\nhttps://a.example/2\r\nhttps://a.example/1\r\n# https://c.example\r\nftp://x.example\r\nhttps://b.example/a b\r\n";
         assert_eq!(
             parse_url_list(text),
             ["https://a.example/1", "https://a.example/2"]

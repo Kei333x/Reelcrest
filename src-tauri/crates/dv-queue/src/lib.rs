@@ -517,7 +517,7 @@ impl Queue {
     }
 
     /// Removes a download from the list. If it is active it cancels it and waits for its end;
-    /// with `delete_file` it also deletes the final file.
+    /// with `delete_file` it also deletes the final file, unless another download points to it.
     pub async fn remove(&self, id: &DownloadId, delete_file: bool) -> Result<(), QueueError> {
         loop {
             let mut control = self.inner.lock_open().await?;
@@ -548,7 +548,14 @@ impl Queue {
 
             fsutil::remove_dir(&self.inner.temp_dir(id)).await;
             if delete_file && let Some(path) = &row.output_path {
-                fsutil::remove_file(Path::new(path)).await;
+                if matches!(
+                    self.inner.store.is_output_of_another(id, path).await,
+                    Ok(false)
+                ) {
+                    fsutil::remove_file(Path::new(path)).await;
+                } else {
+                    log::info!("download {id}: file kept, another download uses it");
+                }
             }
             return Ok(());
         }

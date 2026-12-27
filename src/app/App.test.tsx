@@ -100,11 +100,17 @@ describe("App", () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(sidecarHandlers.length).toBe(1));
-    const payload: SidecarUpdated_Serialize = { name: "yt-dlp", from: "1", to: "2026.03.03" };
+    const payload: SidecarUpdated_Serialize = {
+      name: "yt-dlp",
+      from: "1",
+      to: "2026.03.03",
+      restartNeeded: true,
+    };
     await act(async () => sidecarHandlers[0]?.({ payload }));
     expect(useToast.getState().toast).toMatchObject({
       kind: "info",
-      message: "yt-dlp updated to version 2026.03.03",
+      message:
+        "yt-dlp updated to version 2026.03.03. Restart Reelcrest to use it for new downloads.",
     });
   });
 });

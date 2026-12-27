@@ -10,8 +10,13 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  Checks that IPC works and returns the app version. */
 	ping: () => __TAURI_INVOKE<AppInfo>("ping"),
-	/**  Analyzes a URL with yt-dlp and returns the available formats and options. */
-	analyzeUrl: (url: string) => typedError<Analysis_Serialize, UserError_Serialize>(__TAURI_INVOKE("analyze_url", { url })),
+	/**
+	 *  Analyzes a URL with yt-dlp and returns the available formats and options. `id` is chosen by the
+	 *  caller, for [`cancel_analysis`].
+	 */
+	analyzeUrl: (url: string, id: number) => typedError<Analysis_Serialize, UserError_Serialize>(__TAURI_INVOKE("analyze_url", { url, id })),
+	/**  Stops an analysis whose result is no longer wanted; nothing happens if it has already ended. */
+	cancelAnalysis: (id: number) => __TAURI_INVOKE<void>("cancel_analysis", { id }),
 	/**  Default download folder: `%USERPROFILE%\Videos\Reelcrest`. */
 	defaultOutputDir: () => typedError<string, UserError_Serialize>(__TAURI_INVOKE("default_output_dir")),
 	/**  Adds one or more downloads to the queue. */
@@ -210,10 +215,12 @@ export type DownloadFilter = "all" |
 /**  Download identifier: UUID v7 in text form, so it sorts by creation time. */
 export type DownloadId = string;
 
-/**  Defect of a completed file that does not make it a failure (column `downloads.notice`). */
+/**  What the user should know of a completed download that is not a failure (column `downloads.notice`). */
 export type DownloadNotice = 
 /**  The video has no audio track. */
-"noSound";
+"noSound" | 
+/**  The file was already in the folder: nothing was downloaded, so the quality may be another. */
+"alreadyThere";
 
 /**  A page of the Downloads list (concrete type: specta 2.0-rc generics generate invalid TS). `next_cursor` goes into the next request; `None` = end. */
 export type DownloadPage = DownloadPage_Serialize | DownloadPage_Deserialize;
@@ -899,6 +906,8 @@ export type SidecarUpdated_Deserialize = {
 	name: string,
 	from?: string | null,
 	to?: string | null,
+	/**  New downloads use it from the next launch (see [`UpdateReport`]). */
+	restartNeeded: boolean,
 };
 
 /**  `sidecar://update`: a component was updated. */
@@ -906,6 +915,8 @@ export type SidecarUpdated_Serialize = {
 	name: string,
 	from: string | null,
 	to: string | null,
+	/**  New downloads use it from the next launch (see [`UpdateReport`]). */
+	restartNeeded: boolean,
 };
 
 /**  `subs://checked`: result of a subscription check. */

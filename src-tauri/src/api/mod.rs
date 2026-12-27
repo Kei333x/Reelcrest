@@ -5,6 +5,9 @@ pub mod settings;
 pub mod sidecars;
 pub mod subscriptions;
 
+use std::collections::HashMap;
+use std::future::Future;
+
 use dv_core::{
     Analysis, AppInfo, DownloadFilter, DownloadId, DownloadPage, DownloadRow, ErrorCode, MediaInfo,
     NewDownload, UserError, same_site,
@@ -27,12 +30,76 @@ pub fn ping() -> AppInfo {
     AppInfo::new(env!("CARGO_PKG_VERSION"))
 }
 
-/// Analyzes a URL with yt-dlp and returns the available formats and options.
+/// Analyzes a URL with yt-dlp and returns the available formats and options. `id` is chosen by the
+/// caller, for [`cancel_analysis`].
 #[tauri::command]
 #[specta::specta]
 pub async fn analyze_url(
     app: AppHandle,
     state: State<'_, Downloads>,
+    url: String,
+    id: u32,
+) -> Result<Analysis, UserError> {
+    // Abandoning the analysis ends yt-dlp and closes the search window (their guards do it).
+    state
+        .analyses
+        .run(id, run_analysis(&app, &state, url))
+        .await
+        .unwrap_or_else(|| {
+            Err(UserError {
+                code: ErrorCode::Unknown,
+                message: "Analysis canceled.".to_owned(),
+                detail: None,
+            })
+        })
+}
+
+/// Stops an analysis whose result is no longer wanted; nothing happens if it has already ended.
+#[tauri::command]
+#[specta::specta]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "Tauri passes the state by value"
+)]
+pub fn cancel_analysis(state: State<'_, Downloads>, id: u32) {
+    state.analyses.cancel(id);
+}
+
+/// Running analyses, each with the sender that stops it.
+#[derive(Debug, Default)]
+pub struct Analyses(std::sync::Mutex<HashMap<u32, tokio::sync::oneshot::Sender<()>>>);
+
+impl Analyses {
+    /// Result of `work`; `None` if it was cancelled, and then `work` has been dropped.
+    async fn run<T>(&self, id: u32, work: impl Future<Output = T>) -> Option<T> {
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        self.lock().insert(id, stop);
+        let result = tokio::select! {
+            result = work => Some(result),
+            _ = stopped => None,
+        };
+        if result.is_some() {
+            self.lock().remove(&id);
+        }
+        result
+    }
+
+    fn cancel(&self, id: u32) {
+        if let Some(stop) = self.lock().remove(&id) {
+            let _ = stop.send(());
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<u32, tokio::sync::oneshot::Sender<()>>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+async fn run_analysis(
+    app: &AppHandle,
+    state: &Downloads,
     url: String,
 ) -> Result<Analysis, UserError> {
     let settings = state.settings.lock().await.clone();
@@ -59,19 +126,12 @@ pub async fn analyze_url(
     // (often the trailer): look for the video the page actually loads or, if the page lists
     // several videos, for that list (`crate::capture`).
     let need = analyze_capture_need(&url, &original);
-    let report = match crate::capture::find_in_page(
-        &app,
-        &state.capture_profile,
-        &url,
-        need,
-        &tools,
-    )
-    .await
-    {
-        PageFind::Nothing => return original,
-        PageFind::List(list) => return Ok(*list),
-        PageFind::Video(report) => report,
-    };
+    let report =
+        match crate::capture::find_in_page(app, &state.capture_profile, &url, need, &tools).await {
+            PageFind::Nothing => return original,
+            PageFind::List(list) => return Ok(*list),
+            PageFind::Video(report) => report,
+        };
     let Some(candidate) = chosen_candidate(need, &original, &report) else {
         return original;
     };
@@ -265,7 +325,34 @@ mod tests {
     use dv_core::MediaInfo;
     use dv_extractor::capture::{Candidate, CaptureReport};
 
-    use super::found_in_page;
+    use super::{Analyses, found_in_page};
+
+    #[tokio::test]
+    async fn canceled_analysis_is_dropped() {
+        struct Flag(std::sync::Arc<std::sync::atomic::AtomicBool>);
+        impl Drop for Flag {
+            fn drop(&mut self) {
+                self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        let analyses = Analyses::default();
+        let dropped = std::sync::Arc::default();
+        let flag = Flag(std::sync::Arc::clone(&dropped));
+        let work = async move {
+            let _flag = flag;
+            std::future::pending::<()>().await;
+        };
+        let (result, ()) = tokio::join!(analyses.run(1, work), async {
+            tokio::task::yield_now().await;
+            analyses.cancel(2);
+            analyses.cancel(1);
+        });
+        assert!(result.is_none());
+        assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
+
+        assert_eq!(analyses.run(3, async { 7 }).await, Some(7));
+        assert!(analyses.lock().is_empty());
+    }
 
     #[test]
     fn video_found_in_a_page_keeps_the_link_the_user_gave() {

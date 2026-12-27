@@ -41,7 +41,7 @@ is not empty, has the extension of the requested container and ffprobe finds the
 
 1. Look at the error code and the detail in the summary.
 2. If the problem is on the site's side (YouTube and others change often): **update yt-dlp first**
-   (`pwsh scripts/fetch-sidecars.ps1`) and rerun only that line with `-Filter`.
+   (`pwsh scripts/fetch-sidecars.ps1 -Update`) and rerun only that line with `-Filter`.
 3. If it keeps failing with an updated yt-dlp, reproduce it by hand with `yt-dlp -v <url>`. If it is a
    yt-dlp or site problem, open or look up the yt-dlp issue; if the content was removed or restricted,
    replace the line with stable public content (CC or public domain, short, no DRM and no login) and note

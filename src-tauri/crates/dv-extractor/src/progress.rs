@@ -31,6 +31,15 @@ pub struct DownloadTick {
     pub filename: Option<String>,
 }
 
+impl DownloadTick {
+    /// Data of the video or audio is arriving. For a stream that is already on disk yt-dlp prints
+    /// at most a `finished` line.
+    #[must_use]
+    pub fn is_stream_data(&self) -> bool {
+        self.status == "downloading" && !self.filename.as_deref().is_some_and(is_subtitle_file)
+    }
+}
+
 /// `DVPP` line: a postprocessor that starts or finishes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PostprocessTick {

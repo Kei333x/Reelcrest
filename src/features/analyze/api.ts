@@ -3,11 +3,18 @@ import { commands, type FormatRequest_Deserialize, type SubtitleRequest } from "
 import { unwrap } from "../downloads/commandError";
 import { buildNewDownload, type VideoResult } from "./build";
 
-/** Analyzes a URL. Closing the dialog unmounts the query and discards the incoming result. */
+let lastAnalysis = 0;
+
+/** Analyzes a URL. Closing the dialog unmounts the query, which also stops the work in the back end. */
 export function useAnalysis(url: string) {
   return useQuery({
     queryKey: ["analyze", url],
-    queryFn: async () => unwrap(await commands.analyzeUrl(url)),
+    queryFn: async ({ signal }) => {
+      lastAnalysis += 1;
+      const id = lastAnalysis;
+      signal.addEventListener("abort", () => void commands.cancelAnalysis(id));
+      return unwrap(await commands.analyzeUrl(url, id));
+    },
     retry: false,
     staleTime: 0,
     gcTime: 0,

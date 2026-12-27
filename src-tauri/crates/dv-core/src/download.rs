@@ -190,12 +190,14 @@ pub struct DownloadRow {
     pub notice: Option<DownloadNotice>,
 }
 
-/// Defect of a completed file that does not make it a failure (column `downloads.notice`).
+/// What the user should know of a completed download that is not a failure (column `downloads.notice`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum DownloadNotice {
     /// The video has no audio track.
     NoSound,
+    /// The file was already in the folder: nothing was downloaded, so the quality may be another.
+    AlreadyThere,
 }
 
 impl DownloadNotice {
@@ -203,12 +205,13 @@ impl DownloadNotice {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::NoSound => "noSound",
+            Self::AlreadyThere => "alreadyThere",
         }
     }
 
     /// Inverse of [`Self::as_str`].
     pub fn parse(value: &str) -> Option<Self> {
-        [Self::NoSound]
+        [Self::NoSound, Self::AlreadyThere]
             .into_iter()
             .find(|notice| notice.as_str() == value)
     }

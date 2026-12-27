@@ -43,10 +43,11 @@ export function useSidecarUpdateEvents() {
     events.sidecarUpdate
       .listen((e) => {
         if (disposed) return;
-        const { name, to } = e.payload;
+        const { name, to, restartNeeded } = e.payload;
         void client.invalidateQueries({ queryKey: SIDECARS_KEY });
         if (name === "yt-dlp" && to) {
-          show({ kind: "info", message: i18n.t("components.autoUpdated", { version: to }) });
+          const text = restartNeeded ? "components.autoUpdatedRestart" : "components.autoUpdated";
+          show({ kind: "info", message: i18n.t(text, { version: to }) });
         }
       })
       .then(
