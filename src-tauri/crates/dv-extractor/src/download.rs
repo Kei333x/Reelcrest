@@ -835,7 +835,7 @@ mod tests {
     #[test]
     fn number_of_the_item_is_taken_from_the_address() {
         let args = build(
-            "https://a.example/post#downvid-item=3",
+            "https://a.example/post#reelcrest-item=3",
             &video(Container::Mp4),
             &tools(false, false),
             false,

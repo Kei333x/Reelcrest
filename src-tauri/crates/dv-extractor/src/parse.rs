@@ -304,7 +304,7 @@ fn item_number(position: usize) -> u32 {
 }
 
 /// Fragment that tells apart the videos of one page. It never reaches the site.
-const ITEM_MARKER: &str = "#downvid-item=";
+const ITEM_MARKER: &str = "#reelcrest-item=";
 
 /// Address of the video number `item` (1-based) of `page`, read back by [`marked_item`]. The first
 /// one is marked too: it was chosen from the list, unlike the bare address of the page.
@@ -1471,8 +1471,8 @@ mod tests {
     fn item_number_is_read_only_from_the_marker() {
         for url in [
             "https://a.example/v#t=2",
-            "https://a.example/v#downvid-item=0",
-            "https://a.example/v#downvid-item=x",
+            "https://a.example/v#reelcrest-item=0",
+            "https://a.example/v#reelcrest-item=x",
         ] {
             assert_eq!(split_item_url(url), (url, 1));
         }
@@ -1481,10 +1481,10 @@ mod tests {
                 r#"{"_type":"playlist","id":"p","title":"P","webpage_url":"https://a.example/p",
                 "entries":[{"id":"1","webpage_url":"https://a.example/p"}]}"#
             )),
-            ["https://a.example/p#downvid-item=1"]
+            ["https://a.example/p#reelcrest-item=1"]
         );
         assert_eq!(
-            split_item_url("https://a.example/#/v#downvid-item=12"),
+            split_item_url("https://a.example/#/v#reelcrest-item=12"),
             ("https://a.example/#/v", 12)
         );
     }

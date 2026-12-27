@@ -3,7 +3,7 @@
 (() => {
   let theme = null;
   try {
-    theme = localStorage.getItem("downvid.theme");
+    theme = localStorage.getItem("reelcrest.theme");
   } catch {
     // Without storage the theme arrives with the settings.
   }

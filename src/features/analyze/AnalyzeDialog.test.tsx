@@ -96,7 +96,7 @@ beforeEach(() => {
   mocks.analyzeUrl.mockReset();
   mocks.defaultOutputDir
     .mockReset()
-    .mockResolvedValue({ status: "ok", data: "C:\\Video\\downVID" });
+    .mockResolvedValue({ status: "ok", data: "C:\\Video\\Reelcrest" });
   mocks.enqueue.mockReset().mockResolvedValue({ status: "ok", data: [] });
   mocks.openLoginWindow.mockReset().mockResolvedValue({ status: "ok", data: null });
   mocks.saveLogin.mockReset().mockResolvedValue({
@@ -131,7 +131,7 @@ describe("AnalyzeDialog", () => {
         thumbnailUrl: "https://example.com/t.jpg",
         request: { mode: "exact", videoFormatId: "136", audioFormatId: "140", container: "mp4" },
         qualityLabel: "720p",
-        outputDir: "C:\\Video\\downVID",
+        outputDir: "C:\\Video\\Reelcrest",
         priority: 0,
         subtitles: null,
       },
@@ -195,9 +195,9 @@ describe("AnalyzeDialog", () => {
     try {
       mocks.analyzeUrl.mockReturnValue(new Promise(() => {}));
       renderDialog();
-      expect(screen.queryByText(/downVID looks for the video in the page/)).toBeNull();
+      expect(screen.queryByText(/Reelcrest looks for the video in the page/)).toBeNull();
       act(() => vi.advanceTimersByTime(10_000));
-      expect(screen.getByText(/downVID looks for the video in the page/)).toBeTruthy();
+      expect(screen.getByText(/Reelcrest looks for the video in the page/)).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

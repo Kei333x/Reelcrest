@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icon.svg" width="96" alt="downVID icon">
+  <img src="assets/icon.svg" width="96" alt="Reelcrest icon">
 </p>
 
-<h1 align="center">downVID</h1>
+<h1 align="center">Reelcrest</h1>
 
 <p align="center">
   A fast, lightweight desktop video downloader for Windows.<br>
@@ -10,12 +10,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/main.png" width="820" alt="downVID main window with the download queue">
+  <img src="docs/screenshots/main.png" width="820" alt="Reelcrest main window with the download queue">
 </p>
 
 ## What it does
 
-Paste a link, pick a quality, get the file. downVID takes care of the rest: it runs yt-dlp and FFmpeg for you,
+Paste a link, pick a quality, get the file. Reelcrest takes care of the rest: it runs yt-dlp and FFmpeg for you,
 keeps a queue, and remembers your choices.
 
 - **Many sites.** Works with the [sites yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md);
@@ -23,12 +23,12 @@ keeps a queue, and remembers your choices.
 - **Audio only.** MP3, M4A, Opus, OGG, FLAC or WAV, at the source quality you choose.
 - **A real queue.** Pause, resume, cancel, retry, and download several items in parallel.
 - **Playlists and channels.** Load a whole playlist or channel and tick the items you want.
-- **Videos inside other pages.** When yt-dlp does not know a site, downVID opens the page in a hidden window and
+- **Videos inside other pages.** When yt-dlp does not know a site, Reelcrest opens the page in a hidden window and
   looks for the video its player loads, or for a list of videos. If it needs a click to start, it shows you the window.
 - **Link lists.** Import many links at once from a text list.
 - **Subtitles.** Choose the languages; save them as separate files or embed them in the video.
 - **Smart Mode.** Set your preferred format once; after that a pasted link starts downloading immediately.
-- **Clipboard watcher** (optional, off by default). Copy a link and downVID offers to download it.
+- **Clipboard watcher** (optional, off by default). Copy a link and Reelcrest offers to download it.
 - **Subscriptions.** Follow a channel or a playlist and new videos are downloaded automatically.
 - **Sign in when you need to.** Log in to a site in a built-in window to reach content that needs an account.
   Sign-in cookies are saved encrypted with Windows DPAPI in a folder with restricted permissions, and are
@@ -36,7 +36,7 @@ keeps a queue, and remembers your choices.
 - **Tidy files.** Metadata, cover art and chapters are embedded in the result where the format supports it.
 - **Self-updating engine.** yt-dlp is kept up to date from inside the app (automatic by default, can be turned
   off), so downloads keep working when sites change.
-- **Out of the way.** Closing the window keeps downVID in the tray (can be turned off), with Windows notifications when
+- **Out of the way.** Closing the window keeps Reelcrest in the tray (can be turned off), with Windows notifications when
   a download ends and, if you want, start with Windows, a speed limit and an HTTP or SOCKS proxy.
 - **English and Italian**, light and dark theme, keyboard navigation and accessible labels.
 
@@ -47,11 +47,15 @@ keeps a queue, and remembers your choices.
 
 ## Install
 
-downVID runs on Windows 10 and 11 (x64). It uses the WebView2 runtime that ships with Windows 11 (the
+Reelcrest runs on Windows 10 and 11 (x64). It uses the WebView2 runtime that ships with Windows 11 (the
 installer fetches it on Windows 10 if it is missing).
 
 There is no pre-built installer yet. To get one, [build it from source](#build-from-source): the result is a
 per-user NSIS installer that needs no administrator rights.
+
+Reelcrest was called downVID until December 2026. If you had built and installed it under that name, close it, also from the
+icon near the clock, install Reelcrest and start it once: it takes over your history, settings, sign-ins and unfinished
+downloads. Then uninstall downVID. New downloads go to `Videos\Reelcrest` unless you had chosen another folder.
 
 ## Build from source
 
@@ -62,8 +66,8 @@ You need:
 - PowerShell 7.
 
 ```powershell
-git clone https://github.com/Kei333x/downVID.git
-cd downVID
+git clone https://github.com/Kei333x/Reelcrest.git
+cd Reelcrest
 pnpm install
 
 # Download the pinned yt-dlp, FFmpeg and Deno executables (checksums are verified)
@@ -82,8 +86,8 @@ folders, and so your Windows user name, out of the executable. Read
 
 ## How it is built
 
-downVID is a [Tauri 2](https://tauri.app) application: a Rust back end and a React + TypeScript interface
-rendered by WebView2. All site-specific work is delegated to yt-dlp, which downVID runs as a separate process
+Reelcrest is a [Tauri 2](https://tauri.app) application: a Rust back end and a React + TypeScript interface
+rendered by WebView2. All site-specific work is delegated to yt-dlp, which Reelcrest runs as a separate process
 together with FFmpeg. The Rust side is split into small crates (queue engine, format selection, storage,
 sidecar management, sign-in), and the typed bridge between Rust and TypeScript is generated, not hand-written.
 
@@ -99,25 +103,25 @@ pwsh scripts/e2e.ps1 -Build # end-to-end tests against the real application
 
 ## Privacy
 
-downVID has no telemetry and no account. Settings, download history and sign-in cookies are stored only on
+Reelcrest has no telemetry and no account. Settings, download history and sign-in cookies are stored only on
 your computer. It connects to the sites you download from (including their thumbnails), and to GitHub to check for
 yt-dlp updates. With a proxy set, all of this goes through it and thumbnails are not loaded. The clipboard is
 read only if you turn the clipboard watcher on.
 
 ## Responsible use
 
-downVID is a tool for saving content you are allowed to save: your own uploads, public-domain and openly
+Reelcrest is a tool for saving content you are allowed to save: your own uploads, public-domain and openly
 licensed works, and anything else where you have the right or permission to keep a copy. You are
 responsible for complying with copyright law and with the terms of service of the sites you use.
 
-downVID does not circumvent DRM and will not download DRM-protected streams.
+Reelcrest does not circumvent DRM and will not download DRM-protected streams.
 
 ## License
 
-downVID is released under the [MIT License](LICENSE).
+Reelcrest is released under the [MIT License](LICENSE).
 
 It runs yt-dlp, FFmpeg and Deno as separate programs, each under its own license; see
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). downVID is an independent project and is not affiliated
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Reelcrest is an independent project and is not affiliated
 with yt-dlp, FFmpeg, Deno, or any video site.
 
 The screenshots show thumbnails of *Sintel* (© Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/),

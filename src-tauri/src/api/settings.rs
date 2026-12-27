@@ -119,6 +119,14 @@ async fn apply_settings(state: &Downloads, settings: &Settings) {
     state.flags.apply(settings);
 }
 
+/// After the change of name: Windows still starts the old program, if anything.
+pub(crate) fn restore_autostart(app: &AppHandle, state: &Downloads) {
+    if state.settings.blocking_lock().autostart {
+        // On failure the switch in the settings still works: the warning in the log is enough.
+        let _ = set_autostart(app, true);
+    }
+}
+
 fn set_autostart(app: &AppHandle, enable: bool) -> Result<(), String> {
     let manager = app.autolaunch();
     let result = if enable {

@@ -1,8 +1,8 @@
 # Architecture
 
-downVID is a [Tauri 2](https://tauri.app) desktop application for Windows. The interface is a React +
+Reelcrest is a [Tauri 2](https://tauri.app) desktop application for Windows. The interface is a React +
 TypeScript single-page app rendered by the system WebView2; everything else is Rust. Site extraction and media
-processing are not reimplemented: they are done by yt-dlp and FFmpeg, which downVID runs as child processes.
+processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reelcrest runs as child processes.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -23,7 +23,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which down
 
 ## Design principles
 
-- **yt-dlp is the extraction engine.** downVID contains no per-site extractors. Its value is the user
+- **yt-dlp is the extraction engine.** Reelcrest contains no per-site extractors. Its value is the user
   experience, the queue and the post-processing.
 - **No DRM circumvention.** Protected streams are reported as such and never downloaded.
 - **Small and native-feeling.** WebView2 is already part of Windows, so the installer carries only the
@@ -45,9 +45,10 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which down
 | `src/bindings.ts` | Generated TypeScript types and command wrappers. |
 | `public/` | Files served unchanged: `theme.js` applies the saved theme before the first paint. |
 | `src-tauri/src/` | The Tauri application: thin `#[tauri::command]` functions in `api/`, typed events, window management. |
+| `src-tauri/src/legacy.rs` | One-time move of the data left by the app under its first name, downVID. The `dv-` prefix of the crates and the format of the saved cookies also come from that name. |
 | `src-tauri/crates/` | The Rust libraries listed below. |
 | `src-tauri/binaries/` | Helper executables, downloaded by `scripts/fetch-sidecars.ps1` (not stored in git). |
-| `src-tauri/installer-hooks.nsh` | Addition to the uninstaller: removes downVID's data folders if the user asks for it. |
+| `src-tauri/installer-hooks.nsh` | Addition to the uninstaller: removes Reelcrest's data folders if the user asks for it. |
 | `src-tauri/sidecars.lock.json` | Pinned versions, URLs and SHA-256 checksums of the helper executables. |
 | `scripts/` | Checks, end-to-end and regression runners, fixture capture, helper download, license file generators. |
 | `licenses/` | License texts of the bundled helper programs and of the compiled-in libraries, plus the source locations of the helper programs (`SOURCES.md`). Shipped with the installer. |
@@ -87,7 +88,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which down
    limits are retried automatically. Closing the application pauses the running downloads; the next start resumes
    those, and only those, if the user turned that setting on.
 5. yt-dlp calls FFmpeg to merge, convert and embed metadata as required, and moves the file to the chosen
-   folder. downVID then runs ffprobe on the result and records the job in the history. Only an unreadable file is
+   folder. Reelcrest then runs ffprobe on the result and records the job in the history. Only an unreadable file is
    deleted, so that a retry can download it again. A readable file that is not what was requested is kept and reported as
    an error, and a video without sound completes with a notice.
 

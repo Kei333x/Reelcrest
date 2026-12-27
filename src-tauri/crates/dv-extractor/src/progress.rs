@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(
             files[0],
-            r"C:\Users\user\Videos\downVID\out\Me at the zoo [jNQXAC9IVRw].mp4"
+            r"C:\Users\user\Videos\Reelcrest\out\Me at the zoo [jNQXAC9IVRw].mp4"
         );
         let text: Vec<String> = snapshots.iter().map(describe).collect();
         insta::assert_snapshot!(text.join("\n"));
@@ -451,7 +451,7 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(
             files[0],
-            r"C:\Users\user\Videos\downVID\out\Me at the zoo [jNQXAC9IVRw].mp3"
+            r"C:\Users\user\Videos\Reelcrest\out\Me at the zoo [jNQXAC9IVRw].mp3"
         );
     }
 

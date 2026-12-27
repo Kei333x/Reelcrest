@@ -9,7 +9,7 @@ $cargo = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $HOME '.cargo
 if ($env:RUSTFLAGS -or $env:CARGO_ENCODED_RUSTFLAGS) { throw 'unset RUSTFLAGS and CARGO_ENCODED_RUSTFLAGS first' }
 
 # When several prefixes match, rustc uses the last one.
-$maps = "$HOME=home", "$cargo=cargo", "$(rustc --print sysroot)=rust", "$root=downvid", "$target=target"
+$maps = "$HOME=home", "$cargo=cargo", "$(rustc --print sysroot)=rust", "$root=reelcrest", "$target=target"
 Push-Location $root
 try {
     $env:CARGO_ENCODED_RUSTFLAGS = ($maps | ForEach-Object { "--remap-path-prefix=$_" }) -join [char]0x1f
@@ -20,7 +20,7 @@ try {
     Pop-Location
 }
 
-$bytes = [IO.File]::ReadAllBytes((Join-Path $target 'release\downvid.exe'))
+$bytes = [IO.File]::ReadAllBytes((Join-Path $target 'release\reelcrest.exe'))
 $texts = [Text.Encoding]::Latin1.GetString($bytes), [Text.Encoding]::Unicode.GetString($bytes)
 foreach ($folder in $HOME, $root, $target, $cargo) {
     foreach ($form in $folder, $folder.Replace('\', '/'), $folder.Replace('\', '\\')) {
@@ -29,6 +29,6 @@ foreach ($folder in $HOME, $root, $target, $cargo) {
 }
 
 $version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
-$installer = Get-Item (Join-Path $target "release\bundle\nsis\downVID_${version}_x64-setup.exe")
+$installer = Get-Item (Join-Path $target "release\bundle\nsis\Reelcrest_${version}_x64-setup.exe")
 Write-Host "No local paths in the executable." -ForegroundColor Green
 Write-Host "$($installer.FullName)`nSHA-256: $((Get-FileHash $installer).Hash.ToLower())"

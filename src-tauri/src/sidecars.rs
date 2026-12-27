@@ -56,7 +56,7 @@ pub struct SidecarInfo {
     pub version: Option<String>,
     /// Path in use; `null` if the component is missing.
     pub path: Option<String>,
-    /// True if this is the updated copy in `%LOCALAPPDATA%\downVID\bin`.
+    /// True if this is the updated copy in `%LOCALAPPDATA%\Reelcrest\bin`.
     pub updated: bool,
 }
 
@@ -306,7 +306,7 @@ pub fn check_due(last_check: Option<i64>, now: i64) -> bool {
 
 /// User-Agent of the update requests.
 pub fn user_agent() -> String {
-    format!("downVID/{} (Windows)", env!("CARGO_PKG_VERSION"))
+    format!("Reelcrest/{} (Windows)", env!("CARGO_PKG_VERSION"))
 }
 
 /// Update error in a user-presentable form.
@@ -603,7 +603,7 @@ mod tests {
 
     fn temp_dirs(name: &str) -> SearchDirs {
         let root =
-            std::env::temp_dir().join(format!("downvid-sidecars-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("reelcrest-sidecars-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("user")).expect("folder");
         SearchDirs {
@@ -677,7 +677,7 @@ mod tests {
     #[test]
     fn user_agent_names_app_and_platform() {
         let ua = user_agent();
-        assert!(ua.starts_with("downVID/"));
+        assert!(ua.starts_with("Reelcrest/"));
         assert!(ua.ends_with(" (Windows)"));
     }
 

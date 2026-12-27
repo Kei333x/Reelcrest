@@ -2,7 +2,7 @@
 //! `dv_extractor::capture` for the rules).
 //!
 //! The page opens in a hidden `WebView2` window with a separate profile
-//! (`%LOCALAPPDATA%\downVID\webview-capture`). `capture.js` runs in every frame, starts the
+//! (`%LOCALAPPDATA%\Reelcrest\webview-capture`). `capture.js` runs in every frame, starts the
 //! player and reports the video addresses in the document title: the window loads remote pages,
 //! which cannot use the app's IPC (no capability covers them), so the title is the only
 //! channel. If the automatic rules are not enough and yt-dlp does not support the link, the
@@ -49,7 +49,7 @@ const INTERACTIVE_PHASE: Duration = Duration::from_secs(120);
 /// Wait after the main video is found: the last durations and manifests arrive.
 const SETTLE: Duration = Duration::from_millis(1500);
 
-const WINDOW_TITLE: &str = "downVID: start the video, then close this window";
+const WINDOW_TITLE: &str = "Reelcrest: start the video, then close this window";
 
 static NEXT_WINDOW: AtomicU64 = AtomicU64::new(0);
 
@@ -941,7 +941,7 @@ mod tests {
         Box::new(Analysis {
             result: AnalyzeResult::Playlist(PlaylistInfo {
                 id: "page-x".to_owned(),
-                extractor: "downvid:page".to_owned(),
+                extractor: "reelcrest:page".to_owned(),
                 webpage_url: PROFILE.to_owned(),
                 title: "Name".to_owned(),
                 uploader: None,

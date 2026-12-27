@@ -1,4 +1,4 @@
-//! Domain types of downVID. This crate does no I/O, so everything is testable
+//! Domain types of Reelcrest. This crate does no I/O, so everything is testable
 //! deterministically.
 
 pub mod auth;
@@ -41,7 +41,7 @@ pub struct AppInfo {
 impl AppInfo {
     pub fn new(version: impl Into<String>) -> Self {
         Self {
-            name: "downVID".to_owned(),
+            name: "Reelcrest".to_owned(),
             version: version.into(),
         }
     }
@@ -54,6 +54,6 @@ mod tests {
     #[test]
     fn app_info_serializes_camel_case() {
         let json = serde_json::to_string(&AppInfo::new("0.1.0")).expect("serializable");
-        assert_eq!(json, r#"{"name":"downVID","version":"0.1.0"}"#);
+        assert_eq!(json, r#"{"name":"Reelcrest","version":"0.1.0"}"#);
     }
 }

@@ -49,7 +49,7 @@ $Triple    = 'x86_64-pc-windows-msvc'
 $RepoRoot  = Split-Path -Parent $PSScriptRoot
 if (-not $LockFile) { $LockFile = Join-Path $RepoRoot 'src-tauri\sidecars.lock.json' }
 if (-not $OutDir)   { $OutDir   = Join-Path $RepoRoot 'src-tauri\binaries' }
-$UserAgent = 'downVID-fetch-sidecars/1.0 (+https://github.com)'
+$UserAgent = 'Reelcrest-fetch-sidecars/1.0 (+https://github.com)'
 
 # ---------------------------------------------------------------------------------------------------------------
 # Helpers
@@ -340,7 +340,7 @@ function Install-Entry([System.Collections.IDictionary]$Entry, [string]$TempDir,
 # Main
 # ---------------------------------------------------------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$tempDir = Join-Path ([IO.Path]::GetTempPath()) ("downvid-sidecars-" + [guid]::NewGuid().ToString('N'))
+$tempDir = Join-Path ([IO.Path]::GetTempPath()) ("reelcrest-sidecars-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
 
 try {

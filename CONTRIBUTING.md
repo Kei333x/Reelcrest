@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports and pull requests are welcome. downVID is a small project, so please open an issue before
+Bug reports and pull requests are welcome. Reelcrest is a small project, so please open an issue before
 starting anything large.
 
 ## Ground rules

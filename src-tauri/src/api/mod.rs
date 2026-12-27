@@ -108,7 +108,7 @@ fn found_in_page(info: &mut MediaInfo, report: &CaptureReport, candidate: &Candi
     info.page_url = Some(page.trim().to_owned());
 }
 
-/// Default download folder: `%USERPROFILE%\Videos\downVID`.
+/// Default download folder: `%USERPROFILE%\Videos\Reelcrest`.
 // The command returns `settings.output_dir` if set, otherwise the default.
 #[tauri::command]
 #[specta::specta]
@@ -119,7 +119,7 @@ pub async fn default_output_dir(state: State<'_, Downloads>) -> Result<String, U
     }
 }
 
-/// Default download folder: `%USERPROFILE%\Videos\downVID`.
+/// Default download folder: `%USERPROFILE%\Videos\Reelcrest`.
 pub(crate) fn default_dir() -> Result<String, UserError> {
     let home = std::env::var_os("USERPROFILE").ok_or_else(|| UserError {
         code: ErrorCode::Unknown,
@@ -128,7 +128,7 @@ pub(crate) fn default_dir() -> Result<String, UserError> {
     })?;
     Ok(std::path::PathBuf::from(home)
         .join("Videos")
-        .join("downVID")
+        .join("Reelcrest")
         .display()
         .to_string())
 }
@@ -248,9 +248,9 @@ pub(crate) fn queue_error(err: &QueueError) -> UserError {
             "This operation is not possible in the download's current state."
         }
         QueueError::NotFound(_) => "Download not found: it may have been removed already.",
-        QueueError::ShutDown => "downVID is shutting down.",
+        QueueError::ShutDown => "Reelcrest is shutting down.",
         QueueError::Store(_) | QueueError::Io(_) => {
-            "Internal error while handling downloads: try again or restart downVID."
+            "Internal error while handling downloads: try again or restart Reelcrest."
         }
     };
     UserError {

@@ -14,7 +14,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 async fn upgrade_from_0004_keeps_subscriptions() {
     let dir = std::env::temp_dir().join(format!("dv-store-mig5-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("downvid.db");
+    let path = dir.join("reelcrest.db");
     let all = sqlx::migrate!("./migrations");
     let old = Migrator {
         migrations: Cow::Owned(

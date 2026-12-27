@@ -1,4 +1,4 @@
-// Performance measurements for downVID. Usage: node scripts/perf.mjs <startup|ram> [exe]
+// Performance measurements for Reelcrest. Usage: node scripts/perf.mjs <startup|ram> [exe]
 // Starts the release exe with temporary APPDATA/LOCALAPPDATA and drives it over CDP (WebView2).
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "startup";
-const exe = process.argv[3] ?? path.resolve("src-tauri/target/release/downvid.exe");
+const exe = process.argv[3] ?? path.resolve("src-tauri/target/release/reelcrest.exe");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const spawned = [];
 const UI_TIMEOUT_MS = 60000;
@@ -153,7 +153,7 @@ async function startupRun(label, root) {
     await sleep(10);
   }
   let tLog = null;
-  const logDir = path.join(local, "downVID", "logs");
+  const logDir = path.join(local, "Reelcrest", "logs");
   for (let i = 0; i < 100 && tLog === null; i++) {
     try {
       for (const f of fs.readdirSync(logDir)) {
@@ -186,7 +186,7 @@ $out | ConvertTo-Json -Compress`;
   for (const r of rows) {
     const n = r.name.toLowerCase();
     const k =
-      n === "downvid.exe"
+      n === "reelcrest.exe"
         ? "app"
         : n === "msedgewebview2.exe"
           ? "webview"

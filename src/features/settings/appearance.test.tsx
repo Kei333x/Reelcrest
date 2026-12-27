@@ -103,7 +103,7 @@ describe("theme before the first paint", () => {
 
   it("ignores an unknown stored value", () => {
     stubMedia(false);
-    localStorage.setItem("downvid.theme", "blue");
+    localStorage.setItem("reelcrest.theme", "blue");
     restoreTheme();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });

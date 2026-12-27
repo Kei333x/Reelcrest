@@ -1,7 +1,7 @@
 //! Locating the sidecar binaries.
 //!
 //! Search order:
-//! 1. `%LOCALAPPDATA%\downVID\bin\<name>.exe` (copies updated by the app);
+//! 1. `%LOCALAPPDATA%\Reelcrest\bin\<name>.exe` (copies updated by the app);
 //! 2. ffmpeg and ffprobe only: `<executable dir>\ffmpeg\<name>.exe` ("shared" build: the DLLs
 //!    sit next to the executables, copied as Tauri resources);
 //! 3. `<executable dir>\<name>.exe` (`externalBin` binaries: Tauri copies them there, without
@@ -44,7 +44,7 @@ impl Tool {
 /// Folders to search for sidecars, in order of precedence.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SearchDirs {
-    /// Updated copies (`%LOCALAPPDATA%\downVID\bin`).
+    /// Updated copies (`%LOCALAPPDATA%\Reelcrest\bin`).
     pub user_bin: Option<PathBuf>,
     /// Folder of the app executable.
     pub exe_dir: Option<PathBuf>,
@@ -57,10 +57,11 @@ pub struct SearchDirs {
 pub const RUNTIME_DIR: &str = "runtime";
 
 impl SearchDirs {
-    /// Real folders: `bin` and `temp\runtime` of `%LOCALAPPDATA%\downVID`, and the current
+    /// Real folders: `bin` and `temp\runtime` of `%LOCALAPPDATA%\Reelcrest`, and the current
     /// executable's folder.
     pub fn from_env() -> Self {
-        let local = std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("downVID"));
+        let local =
+            std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("Reelcrest"));
         Self {
             user_bin: local.as_deref().map(|dir| dir.join("bin")),
             runtime: local.map(|dir| dir.join("temp").join(RUNTIME_DIR)),

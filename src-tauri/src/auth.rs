@@ -1,7 +1,7 @@
 //! Site login window and cookie saving.
 //!
 //! The user logs in to the site in an app window with a separate `WebView2` profile
-//! (`%LOCALAPPDATA%\downVID\webview-auth`); "I have logged in" reads the site's cookies and
+//! (`%LOCALAPPDATA%\Reelcrest\webview-auth`); "I have logged in" reads the site's cookies and
 //! saves them with [`CookieStore`]. yt-dlp then receives them with `--cookies` (always on a copy).
 //!
 //! Rules:
@@ -44,7 +44,7 @@ pub const LOGIN_LABEL: &str = "login";
 
 /// Fictitious first label used to tell whether a cookie also applies to subdomains (see
 /// [`mark_domain_cookies`]).
-const PROBE_LABEL: &str = "downvid-probe";
+const PROBE_LABEL: &str = "reelcrest-probe";
 
 /// Login session in progress.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -387,7 +387,7 @@ type NameValue = (String, String);
 /// `WebView2` reports `.example.com` for a domain cookie and `example.com` for a host-only one,
 /// but `Cookie::domain()` of the `cookie` crate **strips** the leading dot and there is no other
 /// public access to the original value. To rebuild it, `WebView2` is asked for the cookies valid
-/// for a fictitious subdomain (`downvid-probe.<domain><path>`): domain cookies are there,
+/// for a fictitious subdomain (`reelcrest-probe.<domain><path>`): domain cookies are there,
 /// host-only ones are not. `probe(domain, path)` returns the (name, value) pairs found; if the
 /// probe is not possible (`None`) the cookie is treated as a domain cookie, which yt-dlp also
 /// sends to subdomains (a choice that does not break the login).
@@ -713,7 +713,7 @@ mod tests {
 
         // Real errors from the encrypted store: only domains, paths and system errors.
         let dir = std::env::temp_dir().join(format!(
-            "downvid-auth-errors-{}-{}",
+            "reelcrest-auth-errors-{}-{}",
             std::process::id(),
             now_ms()
         ));

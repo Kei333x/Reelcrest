@@ -1,5 +1,5 @@
 {
-  "name": "downvid",
+  "name": "reelcrest",
   "private": true,
   "version": "0.1.0",
   "description": "A desktop video downloader for Windows, built on yt-dlp and FFmpeg.",
@@ -7,7 +7,7 @@
   "author": "Kei333x",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Kei333x/downVID.git"
+    "url": "git+https://github.com/Kei333x/Reelcrest.git"
   },
   "packageManager": "pnpm@10.29.2",
   "engines": {
@@ -24,7 +24,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "e2e": "pwsh scripts/e2e.ps1",
-    "gen:bindings": "cargo test --manifest-path src-tauri/Cargo.toml -p downvid --lib tests::export_bindings -- --exact"
+    "gen:bindings": "cargo test --manifest-path src-tauri/Cargo.toml -p reelcrest --lib tests::export_bindings -- --exact"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.105.0",

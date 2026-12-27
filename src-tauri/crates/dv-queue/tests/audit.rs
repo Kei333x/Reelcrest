@@ -595,7 +595,7 @@ async fn only_the_first_video_of_a_list_is_not_a_success() {
 
     // The analysis has already told these apart.
     let mut item = h.new_download(true);
-    item.url.push_str("#downvid-item=1");
+    item.url.push_str("#reelcrest-item=1");
     let item = queue.enqueue(item).await.unwrap().id;
     h.sink.wait_status(&item, S::Done).await;
     // A list of one video is complete.
@@ -624,7 +624,7 @@ async fn untitled_video_of_a_page_takes_its_data_from_the_list() {
     let queue = h.start(config).await;
     for (item, title, media_id) in [(1, "Post (1)", "clip-1"), (2, "Second clip", "clip-2")] {
         let mut new = h.new_download(false);
-        new.url = format!("{PAGE}#downvid-item={item}");
+        new.url = format!("{PAGE}#reelcrest-item={item}");
         let id = queue.enqueue(new).await.unwrap().id;
         h.sink.wait_status(&id, S::Done).await;
         let row = h.row(&id).await;
@@ -637,7 +637,7 @@ async fn untitled_video_of_a_page_takes_its_data_from_the_list() {
     assert_eq!(urls, expected);
 
     // An item that is no longer there, and a page nobody has chosen from.
-    for url in [format!("{PAGE}#downvid-item=9"), PAGE.to_owned()] {
+    for url in [format!("{PAGE}#reelcrest-item=9"), PAGE.to_owned()] {
         let mut new = h.new_download(false);
         new.url = url;
         let id = queue.enqueue(new).await.unwrap().id;

@@ -11,7 +11,7 @@
 //!   downloaded file is ever run.
 //! - **Resources**: size limits (`SHA2-256SUMS` ≤ 64 KiB, `yt-dlp.exe` ≤ 100 MB), checked both
 //!   on `Content-Length` and during the stream, plus connect, read and total timeouts.
-//! - **Local files**: whoever can write to `%LOCALAPPDATA%\downVID\bin` can already replace
+//! - **Local files**: whoever can write to `%LOCALAPPDATA%\Reelcrest\bin` can already replace
 //!   `yt-dlp.exe` directly, so the window between verifying and running the `.new` file (same
 //!   folder) grants no extra power: there is no real TOCTOU to defend against.
 //!
@@ -97,7 +97,7 @@ impl UpdateSource {
 pub struct HttpOptions {
     /// Proxy from the settings (`http://`, `https://`, `socks5://`, `socks5h://`).
     pub proxy: Option<String>,
-    /// E.g. `downVID/0.1.0 (Windows)`.
+    /// E.g. `Reelcrest/0.1.0 (Windows)`.
     pub user_agent: String,
 }
 

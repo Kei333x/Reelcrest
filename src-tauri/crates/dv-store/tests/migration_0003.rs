@@ -30,7 +30,7 @@ fn new_sub() -> NewSubscription {
 async fn upgrade_from_0002_keeps_downloads_and_enables_subscriptions() {
     let dir = std::env::temp_dir().join(format!("dv-store-mig-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&dir).expect("temporary folder");
-    let path = dir.join("downvid.db");
+    let path = dir.join("reelcrest.db");
 
     // "Old" database: only migrations 0001 and 0002, plus one row in `downloads`.
     let all = sqlx::migrate!("./migrations");

@@ -80,7 +80,7 @@ describe("ComponentsSection", () => {
     await screen.findByText("2026.01.01");
     fireEvent.click(screen.getByRole("button", { name: "Update yt-dlp" }));
     await screen.findByText("yt-dlp updated from 2026.01.01 to 2026.02.02");
-    expect(screen.queryByText(/Restart downVID/)).toBeNull();
+    expect(screen.queryByText(/Restart Reelcrest/)).toBeNull();
     await waitFor(() => expect(mocks.sidecarStatus).toHaveBeenCalledTimes(2));
   });
 
@@ -101,7 +101,7 @@ describe("ComponentsSection", () => {
     renderUi();
     await screen.findByText("2026.01.01");
     fireEvent.click(screen.getByRole("button", { name: "Update yt-dlp" }));
-    await screen.findByText("Restart downVID to use it for new downloads");
+    await screen.findByText("Restart Reelcrest to use it for new downloads");
   });
 
   it("indicator during the operation and 'already running' error", async () => {

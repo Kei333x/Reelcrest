@@ -118,7 +118,7 @@ pub struct Downloads {
     pub subs: Subs,
     /// Accounts: stored cookies and the sign-in window.
     pub auth: Arc<Auth>,
-    /// `%LOCALAPPDATA%\downVID\temp`: job folders and temporary cookie copies.
+    /// `%LOCALAPPDATA%\Reelcrest\temp`: job folders and temporary cookie copies.
     pub temp_root: PathBuf,
     /// `WebView2` profile used to search the page for the video (`crate::capture`).
     pub capture_profile: PathBuf,
@@ -322,11 +322,11 @@ pub enum InitError {
     Queue(#[from] dv_queue::QueueError),
 }
 
-/// Opens `%APPDATA%\downVID\downvid.db`, prepares `%LOCALAPPDATA%\downVID\temp` and the
-/// cookie folder (`%APPDATA%\downVID\cookies`), and starts the queue with the saved settings.
+/// Opens `%APPDATA%\Reelcrest\reelcrest.db`, prepares `%LOCALAPPDATA%\Reelcrest\temp` and the
+/// cookie folder (`%APPDATA%\Reelcrest\cookies`), and starts the queue with the saved settings.
 pub async fn init(app: AppHandle) -> Result<Downloads, InitError> {
-    let data_dir = env_dir("APPDATA")?.join("downVID");
-    let local_dir = env_dir("LOCALAPPDATA")?.join("downVID");
+    let data_dir = env_dir("APPDATA")?.join("Reelcrest");
+    let local_dir = env_dir("LOCALAPPDATA")?.join("Reelcrest");
     let temp_root = local_dir.join("temp");
     let cookies_dir = data_dir.join("cookies");
     let auth_profile = local_dir.join("webview-auth");
@@ -361,7 +361,7 @@ pub async fn init(app: AppHandle) -> Result<Downloads, InitError> {
         log::info!("removed {stale} temporary cookie copies");
     }
 
-    let db_path = data_dir.join("downvid.db");
+    let db_path = data_dir.join("reelcrest.db");
     let store = Store::open(&db_path).await?;
     let settings = load_settings(&store).await;
     let flags = Arc::new(Flags::from_settings(&settings));
@@ -448,7 +448,7 @@ fn migrate_plain_cookies(store: &CookieStore) {
     }
 }
 
-fn env_dir(name: &'static str) -> Result<PathBuf, InitError> {
+pub(crate) fn env_dir(name: &'static str) -> Result<PathBuf, InitError> {
     std::env::var_os(name)
         .map(PathBuf::from)
         .ok_or(InitError::MissingEnv(name))
@@ -471,9 +471,9 @@ mod tests {
     #[test]
     fn missing_yt_dlp_is_absolute_and_cannot_be_started() {
         let dir =
-            std::env::temp_dir().join(format!("downvid-missing-ytdlp-{}", std::process::id()));
+            std::env::temp_dir().join(format!("reelcrest-missing-ytdlp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("directory");
-        let database = dir.join("downvid.db");
+        let database = dir.join("reelcrest.db");
         std::fs::write(&database, b"db").expect("database");
         let path = missing_yt_dlp(&database);
         assert!(path.is_absolute());

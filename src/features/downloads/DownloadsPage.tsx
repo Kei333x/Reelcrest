@@ -113,7 +113,7 @@ export function DownloadsPage({ onOpenSettings, onOpenSubscriptions }: Downloads
           >
             <Icon name="download" />
           </span>
-          downVID
+          Reelcrest
         </h1>
         <UrlBar onSubmit={submit} smart={smart} />
         <label className="flex shrink-0 items-center gap-2 text-sm text-fg-2">

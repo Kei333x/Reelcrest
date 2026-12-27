@@ -1,6 +1,6 @@
 # Security policy
 
-downVID stores sign-in cookies and runs external programs, so security reports are taken seriously.
+Reelcrest stores sign-in cookies and runs external programs, so security reports are taken seriously.
 
 ## Reporting a vulnerability
 

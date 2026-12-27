@@ -47,7 +47,7 @@ pub enum YtDlpChannel {
     reason = "independent setting switches, one per UI option"
 )]
 pub struct Settings {
-    /// Download folder; `None` = `%USERPROFILE%\Videos\downVID`.
+    /// Download folder; `None` = `%USERPROFILE%\Videos\Reelcrest`.
     pub output_dir: Option<String>,
     /// Concurrent downloads, from 1 to [`MAX_CONCURRENT`].
     pub max_concurrent: u32,

@@ -74,7 +74,7 @@ impl YtDlpPreference {
 pub struct YtDlpChoice {
     pub path: PathBuf,
     pub version: Option<Version>,
-    /// True if it is the copy in `%LOCALAPPDATA%\downVID\bin`.
+    /// True if it is the copy in `%LOCALAPPDATA%\Reelcrest\bin`.
     pub user_copy: bool,
 }
 

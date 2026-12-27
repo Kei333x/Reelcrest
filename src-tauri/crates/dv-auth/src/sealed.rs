@@ -24,7 +24,8 @@ pub const LEGACY_EXTENSION: &str = "txt";
 const MAGIC: &[u8; 8] = b"DVCOOKIE";
 /// Format version after [`MAGIC`].
 const VERSION: u8 = 1;
-/// Additional entropy passed to DPAPI (constant: changing it makes saved files unreadable).
+/// Additional entropy passed to DPAPI. It keeps the app's first name: changing it makes saved
+/// files unreadable.
 const ENTROPY: &[u8] = b"downVID/cookies/dpapi/v1";
 
 /// Encrypted file content for the Netscape text `text`.

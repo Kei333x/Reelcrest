@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "downVID",
-  "identifier": "io.github.kei333x.downvid",
+  "productName": "Reelcrest",
+  "identifier": "io.github.kei333x.reelcrest",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "downVID",
+        "title": "Reelcrest",
         "width": 1100,
         "height": 720,
         "minWidth": 760,
@@ -40,7 +40,7 @@
     "category": "Utility",
     "copyright": "Copyright (c) 2026 Kei333x",
     "shortDescription": "Download video and audio from many sites.",
-    "longDescription": "downVID is a desktop video downloader for Windows: it analyzes a link, lets you choose format and quality, and downloads with yt-dlp and FFmpeg.",
+    "longDescription": "Reelcrest is a desktop video downloader for Windows: it analyzes a link, lets you choose format and quality, and downloads with yt-dlp and FFmpeg.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

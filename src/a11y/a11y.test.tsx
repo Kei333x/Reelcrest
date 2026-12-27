@@ -245,7 +245,7 @@ describe("axe: no serious or critical violations", () => {
 
   it("playlist dialog with the notice about links found in the page", async () => {
     mocks.analyzeUrl.mockResolvedValue(
-      ok({ ...PLAYLIST, result: { ...PLAYLIST.result, extractor: "downvid:page" } }),
+      ok({ ...PLAYLIST, result: { ...PLAYLIST.result, extractor: "reelcrest:page" } }),
     );
     render(
       <Providers>

@@ -1,5 +1,5 @@
 # Regression run on real URLs. Usage: pwsh scripts/regress.ps1 [-Filter <text>]
-# Actually downloads the content listed in tests/regress-urls.txt through the downVID queue: needs network.
+# Actually downloads the content listed in tests/regress-urls.txt through the Reelcrest queue: needs network.
 param([string]$Filter = '')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

@@ -26,7 +26,7 @@ pub fn show_main_window(app: &AppHandle) {
 
 /// Creates the system tray icon with its menu.
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, MENU_SHOW, "Show downVID", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, MENU_SHOW, "Show Reelcrest", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, MENU_PAUSE_ALL, "Pause all", true, None::<&str>)?;
     let resume = MenuItem::with_id(app, MENU_RESUME_ALL, "Resume all", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
@@ -34,7 +34,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&show, &pause, &resume, &separator, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("main")
-        .tooltip("downVID")
+        .tooltip("Reelcrest")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

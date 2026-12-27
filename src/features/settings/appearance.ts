@@ -35,7 +35,7 @@ export function applyTheme(theme: Theme): () => void {
   return () => media.removeEventListener("change", onChange);
 }
 
-const THEME_KEY = "downvid.theme";
+const THEME_KEY = "reelcrest.theme";
 
 /** Keeps the saved theme for the next start: `public/theme.js` applies it before the first paint. */
 export function rememberTheme(theme: Theme) {

@@ -1,5 +1,5 @@
 // Library for the end-to-end tests of the real UI.
-// Starts downvid.exe with temporary profiles and drives it over CDP (WebView2), like scripts/perf.mjs.
+// Starts reelcrest.exe with temporary profiles and drives it over CDP (WebView2), like scripts/perf.mjs.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -107,7 +107,7 @@ export class App {
         }
       }
       if (this.child.exitCode !== null)
-        throw new Error("the app exited immediately (is another downVID already running?)");
+        throw new Error("the app exited immediately (is another Reelcrest already running?)");
       await sleep(50);
     }
     if (!file) throw new Error("DevToolsActivePort missing");

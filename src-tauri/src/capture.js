@@ -6,14 +6,14 @@
 // - Tries to start the player with generic rules (Play buttons of the most common libraries,
 //   poster images and player containers, muted `play()`). No rule is specific to a site.
 // - Iframes send what they find to the top frame with `postMessage`; the top frame reports it
-//   to the app in the document title (prefix `downvid-capture:`).
+//   to the app in the document title (prefix `reelcrest-capture:`).
 // - The top frame also reports the page's <a href> links (`links`) without smart filtering:
 //   the app chooses the items of a list (dv-extractor/capture.rs).
 (() => {
-  if (window.__downvidCapture) return;
-  window.__downvidCapture = true;
+  if (window.__reelcrestCapture) return;
+  window.__reelcrestCapture = true;
 
-  const PREFIX = "downvid-capture:";
+  const PREFIX = "reelcrest-capture:";
   const MEDIA_PATH = /\.(mp4|m4v|webm|mkv|mov|flv|m3u8|mpd)$/i;
   const MANIFEST_PATH = /\.(m3u8|mpd)$/i;
   const MAX_ITEMS = 30;
@@ -357,8 +357,8 @@
   if (isTop) {
     window.addEventListener("message", (event) => {
       const data = event.data;
-      if (data && Array.isArray(data.downvidCapture) && event.source) {
-        frames.set(event.source, best(data.downvidCapture));
+      if (data && Array.isArray(data.reelcrestCapture) && event.source) {
+        frames.set(event.source, best(data.reelcrestCapture));
         publish();
       }
     });
@@ -372,7 +372,7 @@
     if (isTop) {
       publish();
     } else {
-      window.top.postMessage({ downvidCapture: [...found.values()] }, "*");
+      window.top.postMessage({ reelcrestCapture: [...found.values()] }, "*");
     }
   };
 

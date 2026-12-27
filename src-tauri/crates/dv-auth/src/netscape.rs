@@ -11,7 +11,8 @@ use std::fmt;
 
 /// First line of the file.
 pub const HEADER: &str = "# Netscape HTTP Cookie File";
-/// Comment line with the save time (Unix milliseconds).
+/// Comment line with the save time (Unix milliseconds). Part of the saved files: it keeps the
+/// app's first name.
 pub const SAVED_AT_PREFIX: &str = "# downvid saved_at=";
 /// Prefix of `HttpOnly` cookies (curl convention, also read by yt-dlp).
 pub const HTTP_ONLY_PREFIX: &str = "#HttpOnly_";

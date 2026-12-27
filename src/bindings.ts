@@ -12,7 +12,7 @@ export const commands = {
 	ping: () => __TAURI_INVOKE<AppInfo>("ping"),
 	/**  Analyzes a URL with yt-dlp and returns the available formats and options. */
 	analyzeUrl: (url: string) => typedError<Analysis_Serialize, UserError_Serialize>(__TAURI_INVOKE("analyze_url", { url })),
-	/**  Default download folder: `%USERPROFILE%\Videos\downVID`. */
+	/**  Default download folder: `%USERPROFILE%\Videos\Reelcrest`. */
 	defaultOutputDir: () => typedError<string, UserError_Serialize>(__TAURI_INVOKE("default_output_dir")),
 	/**  Adds one or more downloads to the queue. */
 	enqueue: (downloads: NewDownload_Deserialize[]) => typedError<DownloadRow_Serialize[], UserError_Serialize>(__TAURI_INVOKE("enqueue", { downloads })),
@@ -786,7 +786,7 @@ export type SettingsError = {
 
 /**  All settings the user can change. */
 export type Settings_Deserialize = {
-	/**  Download folder; `None` = `%USERPROFILE%\Videos\downVID`. */
+	/**  Download folder; `None` = `%USERPROFILE%\Videos\Reelcrest`. */
 	outputDir?: string | null,
 	/**  Concurrent downloads, from 1 to [`MAX_CONCURRENT`]. */
 	maxConcurrent?: number,
@@ -826,7 +826,7 @@ export type Settings_Deserialize = {
 
 /**  All settings the user can change. */
 export type Settings_Serialize = {
-	/**  Download folder; `None` = `%USERPROFILE%\Videos\downVID`. */
+	/**  Download folder; `None` = `%USERPROFILE%\Videos\Reelcrest`. */
 	outputDir: string | null,
 	/**  Concurrent downloads, from 1 to [`MAX_CONCURRENT`]. */
 	maxConcurrent: number,
@@ -875,7 +875,7 @@ export type SidecarInfo_Deserialize = {
 	version?: string | null,
 	/**  Path in use; `null` if the component is missing. */
 	path?: string | null,
-	/**  True if this is the updated copy in `%LOCALAPPDATA%\downVID\bin`. */
+	/**  True if this is the updated copy in `%LOCALAPPDATA%\Reelcrest\bin`. */
 	updated: boolean,
 };
 
@@ -887,7 +887,7 @@ export type SidecarInfo_Serialize = {
 	version: string | null,
 	/**  Path in use; `null` if the component is missing. */
 	path: string | null,
-	/**  True if this is the updated copy in `%LOCALAPPDATA%\downVID\bin`. */
+	/**  True if this is the updated copy in `%LOCALAPPDATA%\Reelcrest\bin`. */
 	updated: boolean,
 };
 

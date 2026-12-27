@@ -1,11 +1,11 @@
 # Third-party notices
 
-downVID itself is released under the [MIT License](LICENSE). It depends on, and its installer bundles,
+Reelcrest itself is released under the [MIT License](LICENSE). It depends on, and its installer bundles,
 third-party software. This file lists what is involved and where the licenses can be found.
 
 ## Programs bundled with the installer
 
-These are separate executables that downVID starts as child processes. They are not linked into downVID,
+These are separate executables that Reelcrest starts as child processes. They are not linked into Reelcrest,
 they are not stored in this repository, and each one stays under its own license. The exact versions,
 download URLs and checksums are pinned in [`src-tauri/sidecars.lock.json`](src-tauri/sidecars.lock.json) and
 fetched by [`scripts/fetch-sidecars.ps1`](scripts/fetch-sidecars.ps1).
@@ -23,12 +23,12 @@ refresh them and regenerate `licenses/SOURCES.md` with `node scripts/gen-source-
 FFmpeg is installed as a shared build: its DLLs sit next to `ffmpeg.exe` in the installation folder and can be
 replaced with a compatible build of your own.
 
-FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project. downVID is not affiliated with or
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project. Reelcrest is not affiliated with or
 endorsed by the FFmpeg, yt-dlp or Deno projects.
 
 ### If you redistribute an installer
 
-Building downVID for yourself needs nothing more. If you publish an installer, you are redistributing the
+Building Reelcrest for yourself needs nothing more. If you publish an installer, you are redistributing the
 programs above and must comply with their licenses. The installer built from this repository ships `LICENSE`,
 this file, everything in `licenses/` and FFmpeg's `LICENSE.txt`.
 
@@ -42,9 +42,9 @@ to the binaries. `licenses/SOURCES.md` (bundled in the installer, generated from
 exact upstream source locations. They are upstream URLs that may disappear, so archive copies of those sources
 and build scripts and offer them next to the installer for as long as you offer the installer.
 
-## Libraries compiled into downVID
+## Libraries compiled into Reelcrest
 
-downVID is built on [Tauri](https://tauri.app) (MIT or Apache-2.0), [React](https://react.dev) (MIT) and a
+Reelcrest is built on [Tauri](https://tauri.app) (MIT or Apache-2.0), [React](https://react.dev) (MIT) and a
 number of Rust crates and npm packages. All of them use permissive licenses (mostly MIT, Apache-2.0, BSD, ISC,
 Zlib, Unicode-3.0) or the file-level copyleft MPL-2.0; none of them is under the GPL.
 

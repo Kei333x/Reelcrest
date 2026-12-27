@@ -273,7 +273,7 @@ fn internal_error(err: &dyn std::fmt::Display) -> UserError {
     }
 }
 
-/// Base folder (the subscription's, then the settings', then `Videos\downVID`) plus a
+/// Base folder (the subscription's, then the settings', then `Videos\Reelcrest`) plus a
 /// subfolder named after the channel.
 fn output_dir(sub: &Subscription, settings: &Settings, title: &str) -> String {
     let base = sub
@@ -284,12 +284,12 @@ fn output_dir(sub: &Subscription, settings: &Settings, title: &str) -> String {
     base.join(safe_dir_name(title)).display().to_string()
 }
 
-/// `%USERPROFILE%\Videos\downVID`.
+/// `%USERPROFILE%\Videos\Reelcrest`.
 fn default_dir() -> PathBuf {
     std::env::var_os("USERPROFILE")
         .map_or_else(PathBuf::new, PathBuf::from)
         .join("Videos")
-        .join("downVID")
+        .join("Reelcrest")
 }
 
 /// The downloads to queue for the chosen items (already in the right order).
@@ -496,7 +496,7 @@ mod tests {
         };
         s.output_dir = None;
         let dir = PathBuf::from(output_dir(&s, &none, "Channel"));
-        assert!(dir.ends_with(PathBuf::from("downVID").join("Channel")));
+        assert!(dir.ends_with(PathBuf::from("Reelcrest").join("Channel")));
     }
 
     #[test]

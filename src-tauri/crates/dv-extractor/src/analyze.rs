@@ -38,11 +38,11 @@ pub struct AnalyzeTools {
     pub ffmpeg: Option<PathBuf>,
     /// Network proxy for yt-dlp (`--proxy`), from the settings; applies to analysis and download.
     pub proxy: Option<String>,
-    /// Folder of the per-domain cookie files (`%APPDATA%\downVID\cookies`); `None` = no
+    /// Folder of the per-domain cookie files (`%APPDATA%\Reelcrest\cookies`); `None` = no
     /// cookies.
     pub cookies_dir: Option<PathBuf>,
     /// Folder of the temporary cookie copies for analysis and feed
-    /// (`%LOCALAPPDATA%\downVID\temp`). `None` is only for tests and tools: the copies go to
+    /// (`%LOCALAPPDATA%\Reelcrest\temp`). `None` is only for tests and tools: the copies go to
     /// [`fallback_temp_dir`]. The app always sets it and cleans both at startup.
     ///
     /// yt-dlp itself unpacks into [`runtime_dir`] of this folder.
@@ -50,9 +50,9 @@ pub struct AnalyzeTools {
 }
 
 /// Folder of the cookie copies when `AnalyzeTools::temp_dir` is `None`:
-/// `%TEMP%\downVID`.
+/// `%TEMP%\Reelcrest`.
 pub fn fallback_temp_dir() -> PathBuf {
-    std::env::temp_dir().join("downVID")
+    std::env::temp_dir().join("Reelcrest")
 }
 
 /// Folder that yt-dlp gets as `TEMP`. The one-file executable unpacks itself (about 30 MB) into a
@@ -244,7 +244,7 @@ pub(crate) fn push_proxy(args: &mut Vec<OsString>, tools: &AnalyzeTools) {
 }
 
 /// Message for the user when the yt-dlp binary is missing.
-pub const YT_DLP_MISSING: &str = "yt-dlp component not found: reinstall downVID.";
+pub const YT_DLP_MISSING: &str = "yt-dlp component not found: reinstall Reelcrest.";
 
 /// Maximum time of an analysis: past it, the process tree is killed. Five minutes,
 /// because a playlist or channel with thousands of items needs many pages.
@@ -416,7 +416,7 @@ pub fn validate_url(url: &str) -> Result<&str, UserError> {
 
 /// `extractor` of the result built from a page's links: the UI recognises it and shows a
 /// notice. **Do not change it.**
-pub const PAGE_LINKS_EXTRACTOR: &str = "downvid:page";
+pub const PAGE_LINKS_EXTRACTOR: &str = "reelcrest:page";
 
 /// Successful videos needed for a page's links to count as a list.
 pub const MIN_LIST_VIDEOS: usize = 2;
@@ -668,7 +668,7 @@ mod tests {
             panic!("expected a playlist");
         };
         assert_eq!(list.extractor, PAGE_LINKS_EXTRACTOR);
-        assert_eq!(list.extractor, "downvid:page");
+        assert_eq!(list.extractor, "reelcrest:page");
         assert_eq!(list.webpage_url, SOCIAL);
         assert_eq!(list.title, "Name (@name)");
         assert_eq!(list.entry_count, Some(2));

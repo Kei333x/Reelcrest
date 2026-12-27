@@ -149,7 +149,7 @@ export const it = {
     },
     general: {
       outputDir: "Cartella dei download",
-      outputDirPlaceholder: "Predefinita (Video\\downVID)",
+      outputDirPlaceholder: "Predefinita (Video\\Reelcrest)",
       browse: "Sfoglia…",
       maxConcurrent: "Download contemporanei (1–10)",
       resumeOnStart: "Riprendi i download interrotti all'avvio",
@@ -216,7 +216,7 @@ export const it = {
     updating: "Aggiornamento in corso…",
     updatedFromTo: "yt-dlp aggiornato da {{from}} a {{to}}",
     upToDate: "yt-dlp è già aggiornato ({{version}})",
-    restartNeeded: "Riavvia downVID per usarlo nei nuovi download",
+    restartNeeded: "Riavvia Reelcrest per usarlo nei nuovi download",
     autoUpdated: "yt-dlp aggiornato alla versione {{version}}",
     loadError: "Impossibile leggere lo stato dei componenti.",
   },

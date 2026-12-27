@@ -1,6 +1,6 @@
 # Regression on real URLs
 
-Checks that downVID still works on real sites: for each line of `tests/regress-urls.txt` it creates a
+Checks that Reelcrest still works on real sites: for each line of `tests/regress-urls.txt` it creates a
 download with the real queue (real yt-dlp, ffmpeg, ffprobe and deno, real network), 3 in parallel, and checks
 the file with ffprobe. It is not part of `scripts/check.ps1`: run it by hand or once a week.
 
@@ -46,7 +46,7 @@ is not empty, has the extension of the requested container and ffprobe finds the
    yt-dlp or site problem, open or look up the yt-dlp issue; if the content was removed or restricted,
    replace the line with stable public content (CC or public domain, short, no DRM and no login) and note
    the license and the reason on the line.
-4. If yt-dlp alone works and the test does not, it is a downVID bug.
+4. If yt-dlp alone works and the test does not, it is a Reelcrest bug.
 
 ## Format selection note
 

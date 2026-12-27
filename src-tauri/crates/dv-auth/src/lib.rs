@@ -2,7 +2,7 @@
 //!
 //! - [`netscape`]: converts browser cookies to the `cookies.txt` format accepted by yt-dlp
 //!   (pure functions);
-//! - [`store`]: one encrypted file per domain in `%APPDATA%\downVID\cookies\` (atomic writes,
+//! - [`store`]: one encrypted file per domain in `%APPDATA%\Reelcrest\cookies\` (atomic writes,
 //!   migration of old plaintext files);
 //! - [`lookup`]: picks the file for a URL (with domain aliases) and makes temporary plaintext
 //!   copies to pass to yt-dlp, which rewrites the `--cookies` file on exit;

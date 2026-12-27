@@ -1,6 +1,6 @@
 // Runner for the end-to-end tests of the real UI.
-// Usage: node tests/e2e/run.mjs [--only 02,05] [--exe path\downvid.exe]
-// Starts downvid.exe with temporary APPDATA/LOCALAPPDATA/WEBVIEW2_USER_DATA_FOLDER, runs the scenarios
+// Usage: node tests/e2e/run.mjs [--only 02,05] [--exe path\reelcrest.exe]
+// Starts reelcrest.exe with temporary APPDATA/LOCALAPPDATA/WEBVIEW2_USER_DATA_FOLDER, runs the scenarios
 // in tests/e2e/scenarios/*.mjs by driving the real window over CDP, and prints the summary.
 // Exit code: 0 if all scenarios pass and the page threw no exception, 1 otherwise, 2 for wrong arguments.
 import fs from "node:fs";
@@ -26,7 +26,7 @@ const opt = (name) => {
 const exe = path.resolve(
   opt("--exe") ??
     process.env.DV_EXE ??
-    path.join(repo, "src-tauri", "target", "release", "downvid.exe"),
+    path.join(repo, "src-tauri", "target", "release", "reelcrest.exe"),
 );
 const only = opt("--only")
   ?.split(/[,\s]+/)

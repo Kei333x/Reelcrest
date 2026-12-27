@@ -1013,36 +1013,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 
 [[package]]
-name = "downvid"
-version = "0.1.0"
-dependencies = [
- "dv-auth",
- "dv-core",
- "dv-extractor",
- "dv-queue",
- "dv-sidecar",
- "dv-store",
- "dv-subs",
- "log",
- "serde",
- "serde_json",
- "specta",
- "specta-typescript",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-log",
- "tauri-plugin-notification",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tauri-specta",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
 name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3712,6 +3682,37 @@ checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "reelcrest"
+version = "0.1.0"
+dependencies = [
+ "dv-auth",
+ "dv-core",
+ "dv-extractor",
+ "dv-queue",
+ "dv-sidecar",
+ "dv-store",
+ "dv-subs",
+ "log",
+ "rfd",
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-typescript",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-log",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-specta",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]

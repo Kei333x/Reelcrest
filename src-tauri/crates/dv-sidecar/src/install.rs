@@ -1,4 +1,4 @@
-//! Installing yt-dlp into the user folder (`%LOCALAPPDATA%\downVID\bin`) on Windows.
+//! Installing yt-dlp into the user folder (`%LOCALAPPDATA%\Reelcrest\bin`) on Windows.
 //!
 //! The new executable, already downloaded and verified (SHA-256), is in `yt-dlp.exe.new`:
 //! 1. `yt-dlp.exe.new --version` must print the expected tag, otherwise the `.new` file is

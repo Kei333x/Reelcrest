@@ -99,7 +99,7 @@ export const en: Translations = {
     title: "Link analysis",
     inProgress: "Analyzing…",
     searchingPage:
-      "Analysis is taking longer than usual. If the site isn't recognized directly, downVID looks for the video in the page: if a window opens, start the video, then close it.",
+      "Analysis is taking longer than usual. If the site isn't recognized directly, Reelcrest looks for the video in the page: if a window opens, start the video, then close it.",
     kindLabel: "Download type",
     noVideo: "No video quality available.",
     videoQuality: "Video quality",
@@ -151,7 +151,7 @@ export const en: Translations = {
     },
     general: {
       outputDir: "Download folder",
-      outputDirPlaceholder: "Default (Videos\\downVID)",
+      outputDirPlaceholder: "Default (Videos\\Reelcrest)",
       browse: "Browse…",
       maxConcurrent: "Concurrent downloads (1–10)",
       resumeOnStart: "Resume interrupted downloads at startup",
@@ -218,7 +218,7 @@ export const en: Translations = {
     updating: "Updating…",
     updatedFromTo: "yt-dlp updated from {{from}} to {{to}}",
     upToDate: "yt-dlp is already up to date ({{version}})",
-    restartNeeded: "Restart downVID to use it for new downloads",
+    restartNeeded: "Restart Reelcrest to use it for new downloads",
     autoUpdated: "yt-dlp updated to version {{version}}",
     loadError: "Unable to read the components status.",
   },

@@ -1,4 +1,4 @@
-//! File logging: `%LOCALAPPDATA%\downVID\logs\downvid.log`, rotated at 5 MB keeping the last
+//! File logging: `%LOCALAPPDATA%\Reelcrest\logs\reelcrest.log`, rotated at 5 MB keeping the last
 //! 5 files, a panic hook, and a startup line with the versions and sidecars found.
 //!
 //! Cookies and secrets never reach the logs: only the version, the sidecar paths and the
@@ -21,7 +21,7 @@ pub fn error_text(err: &UserError) -> String {
 }
 
 /// Log file name, without extension (the plugin adds `.log`).
-const LOG_FILE_STEM: &str = "downvid";
+const LOG_FILE_STEM: &str = "reelcrest";
 
 /// Maximum size of a log file before rotation.
 const MAX_LOG_FILE_BYTES: u128 = 5 * 1024 * 1024;
@@ -41,9 +41,9 @@ const fn default_level(debug: bool) -> LevelFilter {
     }
 }
 
-/// Log folder: `<local>\downVID\logs`.
+/// Log folder: `<local>\Reelcrest\logs`.
 fn logs_dir_in(local: &Path) -> PathBuf {
-    local.join("downVID").join("logs")
+    local.join("Reelcrest").join("logs")
 }
 
 /// Actual log folder (`%LOCALAPPDATA%`, falling back to the temp folder).
@@ -113,7 +113,7 @@ fn startup_line(version: &str, sidecars: &[(Tool, Option<PathBuf>)], os: &str) -
         })
         .collect::<Vec<_>>()
         .join(", ");
-    format!("downVID {version} started; sidecars: {tools}; system: {os}")
+    format!("Reelcrest {version} started; sidecars: {tools}; system: {os}")
 }
 
 /// Writes the startup line to the log.
@@ -174,9 +174,9 @@ mod tests {
     }
 
     #[test]
-    fn logs_dir_is_under_downvid() {
+    fn logs_dir_is_under_reelcrest() {
         let dir = logs_dir_in(Path::new("C:\\L"));
-        assert!(dir.ends_with(Path::new("downVID").join("logs")));
+        assert!(dir.ends_with(Path::new("Reelcrest").join("logs")));
     }
 
     #[test]

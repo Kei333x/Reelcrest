@@ -23,7 +23,7 @@ use sha2::{Digest, Sha256};
 
 const FAKE: &str = env!("CARGO_BIN_EXE_dv-fake-ytdlp");
 const MAGIC: &[u8] = b"DVFAKE01";
-const UA: &str = "downVID/0.0.0-test (Windows)";
+const UA: &str = "Reelcrest/0.0.0-test (Windows)";
 const EXE: &str = "yt-dlp.exe";
 
 // ---------------------------------------------------------------- local HTTP server
@@ -1015,7 +1015,7 @@ async fn e2e_real_github_stable_release() {
         UpdateSource::github(),
         &HttpOptions {
             proxy: None,
-            user_agent: format!("downVID/{} (Windows)", env!("CARGO_PKG_VERSION")),
+            user_agent: format!("Reelcrest/{} (Windows)", env!("CARGO_PKG_VERSION")),
         },
     )
     .unwrap();

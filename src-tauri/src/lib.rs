@@ -3,6 +3,7 @@ mod auth;
 mod capture;
 mod clipboard;
 mod downloads;
+mod legacy;
 mod logging;
 mod sidecars;
 mod subs;
@@ -99,6 +100,29 @@ pub fn export_bindings(builder: &Builder<tauri::Wry>) {
         .expect("TypeScript bindings export failed");
 }
 
+/// Everything the interface needs before its first command.
+fn start(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    // First of all: the log and the database would create the new folders.
+    let moved = legacy::move_data(
+        &downloads::env_dir("APPDATA")?,
+        &downloads::env_dir("LOCALAPPDATA")?,
+    )?;
+    app.handle().plugin(logging::plugin())?;
+    logging::install_panic_hook();
+    logging::log_startup();
+    let downloads = tauri::async_runtime::block_on(downloads::init(app.handle().clone()))?;
+    if moved {
+        log::info!("data of downVID moved");
+        api::settings::restore_autostart(app.handle(), &downloads);
+    }
+    app.manage(downloads);
+    // After `manage`: the task reads the shared state.
+    sidecars::spawn_auto_check(app.handle().clone());
+    tray::setup(app.handle())?;
+    clipboard::spawn_watcher(app.handle().clone());
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = specta_builder();
@@ -136,15 +160,17 @@ pub fn run() {
         })
         .setup(move |app| {
             builder.mount_events(app);
-            app.handle().plugin(logging::plugin())?;
-            logging::install_panic_hook();
-            logging::log_startup();
-            let downloads = tauri::async_runtime::block_on(downloads::init(app.handle().clone()))?;
-            app.manage(downloads);
-            // After `manage`: the task reads the shared state.
-            sidecars::spawn_auto_check(app.handle().clone());
-            tray::setup(app.handle())?;
-            clipboard::spawn_watcher(app.handle().clone());
+            if let Err(err) = start(app) {
+                // Without this message the app would just disappear: a release build has no console.
+                log::error!("startup failed: {err}");
+                log::logger().flush();
+                rfd::MessageDialog::new()
+                    .set_level(rfd::MessageLevel::Error)
+                    .set_title("Reelcrest")
+                    .set_description(format!("Reelcrest could not start.\n\n{err}"))
+                    .show();
+                std::process::exit(1);
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

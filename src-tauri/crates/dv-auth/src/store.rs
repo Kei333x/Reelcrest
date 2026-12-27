@@ -1,4 +1,4 @@
-//! Per-domain cookie files in `%APPDATA%\downVID\cookies\`, encrypted at rest.
+//! Per-domain cookie files in `%APPDATA%\Reelcrest\cookies\`, encrypted at rest.
 //!
 //! File names come **only** from domains that [`cookie_domain`] recognizes as a registrable
 //! domain (no `..`, separator or odd character can end up in a path).

@@ -24,7 +24,7 @@ use crate::analyze::validate_url;
 use crate::lenient;
 
 /// Title prefix with which the page script reports the videos it found.
-pub const REPORT_PREFIX: &str = "downvid-capture:";
+pub const REPORT_PREFIX: &str = "reelcrest-capture:";
 
 /// Minimum duration (s) for a video found in the page to be considered the main content
 /// and for the search to be closed right away (ads and previews are shorter).
@@ -688,7 +688,7 @@ mod tests {
     fn report_keeps_only_addresses_of_video_files() {
         // Posted by an advert's frame: yt-dlp would run its site extractors, with the user's cookies.
         let report = parse_report(
-            r#"downvid-capture:{"items":[
+            r#"reelcrest-capture:{"items":[
                 {"url":"https://site.example/watch?v=1","duration":99999},
                 {"url":"https://site.example/reboot?x=a.mp4","duration":99999},
                 {"url":"https://cdn.example/live.M3U8?token=1","duration":80}]}"#,
@@ -703,9 +703,9 @@ mod tests {
     #[test]
     fn report_is_read_only_from_prefixed_titles() {
         assert_eq!(parse_report("Episode 1 - Site"), None);
-        assert_eq!(parse_report("downvid-capture:{not json"), None);
+        assert_eq!(parse_report("reelcrest-capture:{not json"), None);
         let report = parse_report(
-            r#"downvid-capture:{"title":"Episode 1","image":"https://img.x/a.jpg","items":[
+            r#"reelcrest-capture:{"title":"Episode 1","image":"https://img.x/a.jpg","items":[
                 {"url":"https://cdn.x/ep1.mp4","duration":1440.5},
                 {"url":"blob:https://x/123","duration":10},
                 {"url":"javascript:alert(1)//a.mp4"},
@@ -725,7 +725,7 @@ mod tests {
     #[test]
     fn overlong_urls_are_dropped() {
         let long = format!("https://cdn.x/{}.mp4", "a".repeat(MAX_URL_LEN));
-        let title = format!(r#"downvid-capture:{{"items":[{{"url":"{long}"}}]}}"#);
+        let title = format!(r#"reelcrest-capture:{{"items":[{{"url":"{long}"}}]}}"#);
         assert!(parse_report(&title).unwrap().items.is_empty());
     }
 
@@ -1121,14 +1121,14 @@ mod tests {
     fn page_report_keeps_old_reports_valid() {
         // Report without `links` (earlier format).
         let page = parse_page_report(
-            r#"downvid-capture:{"title":"T","image":null,"items":[{"url":"https://cdn.x/a.mp4","duration":90}]}"#,
+            r#"reelcrest-capture:{"title":"T","image":null,"items":[{"url":"https://cdn.x/a.mp4","duration":90}]}"#,
         )
         .unwrap();
         assert!(page.links.is_empty());
         assert_eq!(page.report.items, vec![cand("https://cdn.x/a.mp4", 90.0)]);
         // Only links, no video.
         let page = parse_page_report(
-            r#"downvid-capture:{"title":"Name","image":null,"items":[],"links":["https://social.example/v/AAAA1111/"]}"#,
+            r#"reelcrest-capture:{"title":"Name","image":null,"items":[],"links":["https://social.example/v/AAAA1111/"]}"#,
         )
         .unwrap();
         assert!(page.report.items.is_empty());
@@ -1136,7 +1136,7 @@ mod tests {
         assert_eq!(page.report.title.as_deref(), Some("Name"));
         // `parse_report` stays as before.
         assert_eq!(
-            parse_report(r#"downvid-capture:{"items":[],"links":["https://a.example/1"]}"#),
+            parse_report(r#"reelcrest-capture:{"items":[],"links":["https://a.example/1"]}"#),
             Some(CaptureReport::default())
         );
     }
@@ -1145,7 +1145,7 @@ mod tests {
     fn hostile_links_in_the_report_are_filtered() {
         let long = format!("https://social.example/{}", "a".repeat(MAX_LINK_LEN));
         let title = format!(
-            r#"downvid-capture:{{"items":[{{"url":"https://cdn.x/a.mp4"}}],"links":[
+            r#"reelcrest-capture:{{"items":[{{"url":"https://cdn.x/a.mp4"}}],"links":[
                 "https://social.example/v/AAAA1111/", "javascript:alert(1)", "data:text/html,x",
                 "file:///C:/Windows/win.ini", " -o x", "--exec=calc", "https://a b.example/",
                 "{long}", 42, null, {{"href":"https://social.example/x"}}, ["https://x.example/"]]}}"#
@@ -1155,7 +1155,7 @@ mod tests {
         assert_eq!(page.report.items.len(), 1, "the videos stay readable");
         // A `links` field that is not a list does not break the report.
         let page = parse_page_report(
-            r#"downvid-capture:{"items":[{"url":"https://cdn.x/a.mp4"}],"links":"https://x.example/"}"#,
+            r#"reelcrest-capture:{"items":[{"url":"https://cdn.x/a.mp4"}],"links":"https://x.example/"}"#,
         )
         .unwrap();
         assert!(page.links.is_empty());
@@ -1164,7 +1164,7 @@ mod tests {
         let many: Vec<String> = (0..MAX_REPORT_LINKS + 5)
             .map(|i| format!("\"https://social.example/v/{i}\""))
             .collect();
-        let title = format!(r#"downvid-capture:{{"links":[{}]}}"#, many.join(","));
+        let title = format!(r#"reelcrest-capture:{{"links":[{}]}}"#, many.join(","));
         let page = parse_page_report(&title).unwrap();
         assert_eq!(page.links.len(), MAX_REPORT_LINKS);
         assert_eq!(page.links[0], "https://social.example/v/0");
@@ -1328,7 +1328,7 @@ mod tests {
     #[test]
     fn odd_values_do_not_lose_the_report() {
         let page = parse_page_report(
-            r#"downvid-capture:{"title":"cut \ud83d","image":5,"items":[
+            r#"reelcrest-capture:{"title":"cut \ud83d","image":5,"items":[
                 {"url":"https://cdn.example/a.mp4","duration":null},7,{"url":3},{},
                 {"url":"https://cdn.example/b.mp4","duration":90}],"links":["https://a.example/x",null]}"#,
         )

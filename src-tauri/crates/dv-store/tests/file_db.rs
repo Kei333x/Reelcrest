@@ -7,7 +7,7 @@ use dv_store::Store;
 async fn reopening_keeps_data_and_does_not_reapply_migrations() {
     let dir = std::env::temp_dir().join(format!("dv-store-test-{}", uuid::Uuid::now_v7()));
     std::fs::create_dir_all(&dir).expect("temporary folder");
-    let path = dir.join("downvid.db");
+    let path = dir.join("reelcrest.db");
 
     let store = Store::open(&path).await.expect("first open");
     let new = NewDownload {

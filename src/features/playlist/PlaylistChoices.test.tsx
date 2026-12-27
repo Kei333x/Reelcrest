@@ -60,7 +60,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 600 });
   mocks.defaultOutputDir
     .mockReset()
-    .mockResolvedValue({ status: "ok", data: "C:\\Video\\downVID" });
+    .mockResolvedValue({ status: "ok", data: "C:\\Video\\Reelcrest" });
   mocks.enqueue.mockReset().mockResolvedValue({ status: "ok", data: [] });
 });
 afterEach(() => {
@@ -146,7 +146,7 @@ describe("PlaylistChoices", () => {
           container: "mkv",
         },
         qualityLabel: "720p",
-        outputDir: "C:\\Video\\downVID",
+        outputDir: "C:\\Video\\Reelcrest",
         priority: 0,
         subtitles: null,
         playlist: { title: "My playlist", index: 2, count: 40 },
@@ -184,10 +184,10 @@ describe("PlaylistChoices", () => {
       extractor: PAGE_LINKS_EXTRACTOR,
     });
 
-    it("appears for downvid:page, without showing the extractor or the alert role", () => {
+    it("appears for reelcrest:page, without showing the extractor or the alert role", () => {
       renderChoices(pageLinks(3));
       expect(screen.getByText(NOTICE)).toBeTruthy();
-      expect(screen.queryByText(/downvid:page/)).toBeNull();
+      expect(screen.queryByText(/reelcrest:page/)).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
     });
 
