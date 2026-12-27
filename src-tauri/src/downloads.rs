@@ -354,11 +354,16 @@ pub async fn init(app: AppHandle) -> Result<Downloads, InitError> {
     // (`dv_auth::write_plain_copy`).
     let secured = [cookies_dir.clone(), auth_profile.clone()];
     let migrate = CookieStore::new(cookies_dir.clone());
+    let profile = auth_profile.clone();
     // Permissions and migration touch the disk (the whole `WebView2` profile too): run them off
     // the async runtime, before the queue can use the cookies.
     if let Err(err) = tauri::async_runtime::spawn_blocking(move || {
         secure_auth_dirs(&secured);
         migrate_plain_cookies(&migrate);
+        // `Auth::remove` cannot delete what the browser was still using.
+        if migrate.list().is_ok_and(|accounts| accounts.is_empty()) {
+            crate::auth::empty_dir(&profile);
+        }
     })
     .await
     {

@@ -3,15 +3,13 @@ import { commands, type FormatRequest_Deserialize, type SubtitleRequest } from "
 import { unwrap } from "../downloads/commandError";
 import { buildNewDownload, type VideoResult } from "./build";
 
-let lastAnalysis = 0;
-
 /** Analyzes a URL. Closing the dialog unmounts the query, which also stops the work in the back end. */
 export function useAnalysis(url: string) {
   return useQuery({
     queryKey: ["analyze", url],
     queryFn: async ({ signal }) => {
-      lastAnalysis += 1;
-      const id = lastAnalysis;
+      // Random: a counter would start again after a reload, while the back end keeps running.
+      const [id = 0] = crypto.getRandomValues(new Uint32Array(1));
       signal.addEventListener("abort", () => void commands.cancelAnalysis(id));
       return unwrap(await commands.analyzeUrl(url, id));
     },

@@ -3,7 +3,7 @@
 //! The signatures are fixed because the UI bindings depend on them; the bodies delegate to `dv-subs`.
 
 use dv_core::subscription::{
-    MAX_CHECK_MINUTES, MIN_CHECK_MINUTES, normalize_output_dir, validate_new,
+    MAX_CHECK_MINUTES, MIN_CHECK_MINUTES, folder_problem, normalize_output_dir, validate_new,
 };
 use dv_core::{
     ErrorCode, NewSubscription, Subscription, SubscriptionChecked, SubscriptionId, UserError,
@@ -181,6 +181,9 @@ pub async fn update_subscription(
     mut subscription: Subscription,
 ) -> Result<Subscription, UserError> {
     subscription.output_dir = normalize_output_dir(subscription.output_dir.take());
+    if let Some(problem) = folder_problem(subscription.output_dir.as_deref()) {
+        return Err(user_error(ErrorCode::Unsupported, problem, None));
+    }
     if !(MIN_CHECK_MINUTES..=MAX_CHECK_MINUTES).contains(&subscription.check_every_m) {
         return Err(user_error(
             ErrorCode::Unsupported,

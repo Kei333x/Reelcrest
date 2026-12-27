@@ -275,11 +275,23 @@ fn feed_from_root(root: &Value) -> (Option<String>, Vec<FeedItem>) {
 
 /// A site must not make the app request the addresses of this computer or of the local network:
 /// its new items are downloaded without asking. A list that is itself there can.
+///
+/// The address is rewritten as it was read here: programs disagree on the host of
+/// `http://a.example\@192.168.1.1/`.
 fn drop_local_items(list: &str, items: &mut Vec<FeedItem>) {
-    let is_private = |url: &str| Url::parse(url.trim()).is_ok_and(|url| is_private_host(&url));
-    if !is_private(list) {
-        items.retain(|item| !is_private(&item.url));
+    if Url::parse(list.trim()).is_ok_and(|url| is_private_host(&url)) {
+        return;
     }
+    items.retain_mut(|item| {
+        let Ok(url) = Url::parse(item.url.trim()) else {
+            // Not an address (an id that only yt-dlp understands), or one that nobody should open.
+            return !item.url.contains("//");
+        };
+        let public =
+            !is_private_host(&url) && url.username().is_empty() && url.password().is_none();
+        item.url = url.into();
+        public
+    });
 }
 
 fn parse_entry(entry: &Value) -> Option<FeedItem> {
@@ -470,16 +482,22 @@ mod tests {
             "https://video.example/1",
             "http://192.168.1.1/reboot",
             "http://127.0.0.1:9000/x",
+            "http://user@192.168.1.1/x",
+            "http://a b//192.168.1.1/x",
         ]
         .map(item);
         for (list, kept) in [
             ("https://video.example/channel", 1),
-            ("http://nas.local/videos", 3),
+            ("http://nas.local/videos", 5),
         ] {
             let mut items = all.to_vec();
             drop_local_items(list, &mut items);
             assert_eq!(items.len(), kept, "{list}");
         }
+        let mut items = vec![item(r"http://a.example\@192.168.1.1/x.mp4"), item("abc123")];
+        drop_local_items("https://video.example/channel", &mut items);
+        let urls: Vec<&str> = items.iter().map(|item| item.url.as_str()).collect();
+        assert_eq!(urls, ["http://a.example/@192.168.1.1/x.mp4", "abc123"]);
     }
 
     #[test]

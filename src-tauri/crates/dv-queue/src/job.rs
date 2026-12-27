@@ -26,7 +26,7 @@ use dv_extractor::download::{DownloadArgsError, DownloadSpec, download_args, exp
 use dv_extractor::errors::{classify_stderr, user_message};
 use dv_extractor::progress::{ProgressLine, ProgressTracker, Snapshot, parse_line};
 use dv_media::ProbeError;
-use dv_sidecar::process::{CommandSpec, OutputLine, ProcessError, RunningProcess};
+use dv_sidecar::process::{CommandSpec, ExitInfo, OutputLine, ProcessError, RunningProcess};
 use dv_store::MediaInfoUpdate;
 use tokio::sync::{Notify, watch};
 use tokio::time::Instant;
@@ -716,21 +716,7 @@ async fn read_download(
         }
     }
 
-    let end = match process.wait().await {
-        // `DVFILE` (`after_move`) is yt-dlp's last step: the final file is complete and in
-        // place. If we terminate it afterwards, we were only interrupting its shutdown (which on
-        // Windows takes milliseconds): the download is finished, like a spontaneous exit.
-        // This holds as long as `download_args` does not add postprocessors of the
-        // `after_video` stage (e.g. `--exec after_video`, `--split-chapters`), which run after
-        // `after_move`.
-        Ok(exit) if exit.killed && final_path.is_some() => JobEnd::Complete(None),
-        // Terminated by us before it exited on its own: the intent applies.
-        Ok(exit) if exit.killed => JobEnd::Interrupted,
-        // Exited on its own: natural outcome, even if an intent arrived in the meantime.
-        Ok(exit) if exit.success() => JobEnd::Complete(None),
-        Ok(exit) => JobEnd::Failed(failure(&stderr_tail, exit.code)),
-        Err(err) => JobEnd::Failed(process_error(&err)),
-    };
+    let end = exit_outcome(process.wait().await, final_path.is_some(), &stderr_tail);
     let end = match (end, &final_path) {
         (JobEnd::Complete(_), Some(path)) => verify_output(inner, row, path, started).await,
         (end, _) => end,
@@ -739,7 +725,15 @@ async fn read_download(
         JobEnd::Complete(_) if videos > 1 => JobEnd::Failed(truncated_list(videos)),
         end => end,
     };
-    let end = note_already_there(id, end, final_path.as_deref(), received_data, started).await;
+    let end = note_already_there(
+        inner,
+        id,
+        end,
+        final_path.as_deref(),
+        received_data,
+        started,
+    )
+    .await;
     let end = match escaped_path {
         Some(path) => reject_escaped(id, &path, started).await,
         None => end,
@@ -750,6 +744,29 @@ async fn read_download(
     end
 }
 
+/// How the job ends, from the way yt-dlp exited.
+fn exit_outcome(
+    exit: Result<ExitInfo, ProcessError>,
+    has_final_path: bool,
+    stderr_tail: &VecDeque<String>,
+) -> JobEnd {
+    match exit {
+        // `DVFILE` (`after_move`) is yt-dlp's last step: the final file is complete and in
+        // place. If we terminate it afterwards, we were only interrupting its shutdown (which on
+        // Windows takes milliseconds): the download is finished, like a spontaneous exit.
+        // This holds as long as `download_args` does not add postprocessors of the
+        // `after_video` stage (e.g. `--exec after_video`, `--split-chapters`), which run after
+        // `after_move`.
+        Ok(exit) if exit.killed && has_final_path => JobEnd::Complete(None),
+        // Terminated by us before it exited on its own: the intent applies.
+        Ok(exit) if exit.killed => JobEnd::Interrupted,
+        // Exited on its own: natural outcome, even if an intent arrived in the meantime.
+        Ok(exit) if exit.success() => JobEnd::Complete(None),
+        Ok(exit) => JobEnd::Failed(failure(stderr_tail, exit.code)),
+        Err(err) => JobEnd::Failed(process_error(&err)),
+    }
+}
+
 fn queued_at(row: &DownloadRow) -> SystemTime {
     u64::try_from(row.created_at).map_or_else(
         |_| SystemTime::now(),
@@ -758,24 +775,26 @@ fn queued_at(row: &DownloadRow) -> SystemTime {
 }
 
 /// yt-dlp takes a file with the same name for the one requested, whatever its quality: the user
-/// must know that nothing was downloaded. Both conditions are needed: Windows gives a file
-/// recreated within seconds the creation time of the old one.
+/// must know that nothing was downloaded. The file may be older than this download or come from
+/// another one queued with it. Age alone is not enough: Windows gives a file recreated within
+/// seconds the creation time of the old one.
 async fn note_already_there(
+    inner: &Inner,
     id: &DownloadId,
     end: JobEnd,
     path: Option<&str>,
     received_data: bool,
     started: SystemTime,
 ) -> JobEnd {
-    match (end, path) {
-        (JobEnd::Complete(_), Some(path))
-            if !received_data && created_before(Path::new(path), started).await =>
-        {
-            log::warn!("download {id}: {path} was already there, nothing downloaded");
-            JobEnd::Complete(Some(DownloadNotice::AlreadyThere))
-        }
-        (end, _) => end,
+    let (JobEnd::Complete(_), Some(path), false) = (&end, path, received_data) else {
+        return end;
+    };
+    let of_another = inner.store.is_output_of_another(id, path).await;
+    if matches!(of_another, Ok(true)) || created_before(Path::new(path), started).await {
+        log::warn!("download {id}: {path} was already there, nothing downloaded");
+        return JobEnd::Complete(Some(DownloadNotice::AlreadyThere));
     }
+    end
 }
 
 /// The address turned out to be a list, of which only the first video was taken: a failure,

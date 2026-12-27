@@ -15,7 +15,7 @@ export const commands = {
 	 *  caller, for [`cancel_analysis`].
 	 */
 	analyzeUrl: (url: string, id: number) => typedError<Analysis_Serialize, UserError_Serialize>(__TAURI_INVOKE("analyze_url", { url, id })),
-	/**  Stops an analysis whose result is no longer wanted; nothing happens if it has already ended. */
+	/**  Stops an analysis whose result is no longer wanted. */
 	cancelAnalysis: (id: number) => __TAURI_INVOKE<void>("cancel_analysis", { id }),
 	/**  Default download folder: `%USERPROFILE%\Videos\Reelcrest`. */
 	defaultOutputDir: () => typedError<string, UserError_Serialize>(__TAURI_INVOKE("default_output_dir")),

@@ -785,6 +785,19 @@ async fn old_items_that_move_up_are_not_downloaded() {
     env.finish().await;
 }
 
+/// The same for a subscription of a version that recorded only the first 15.
+#[tokio::test]
+async fn old_items_below_the_known_ones_are_not_downloaded() {
+    let env = Env::new().await;
+    let id = env.subscribed_before(CHANNEL, 46..=60).await;
+    env.set_entries(&numbered(
+        (1..=61).rev().filter(|n| ![48, 50, 55].contains(n)),
+    ));
+    assert_eq!(env.check(&id).await.new_items, 1);
+    assert_eq!(env.queued().await, ["v61"]);
+    env.finish().await;
+}
+
 /// A live stream that was skipped counts when it is over, wherever it is among the latest.
 #[tokio::test]
 async fn recording_of_a_skipped_live_stream_is_downloaded() {

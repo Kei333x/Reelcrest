@@ -54,7 +54,7 @@ pub async fn analyze_url(
         })
 }
 
-/// Stops an analysis whose result is no longer wanted; nothing happens if it has already ended.
+/// Stops an analysis whose result is no longer wanted.
 #[tauri::command]
 #[specta::specta]
 #[allow(
@@ -65,15 +65,22 @@ pub fn cancel_analysis(state: State<'_, Downloads>, id: u32) {
     state.analyses.cancel(id);
 }
 
-/// Running analyses, each with the sender that stops it.
+/// Running analyses, each with the sender that stops it; `None` for one cancelled before it started
+/// (the two commands may be served in either order).
 #[derive(Debug, Default)]
-pub struct Analyses(std::sync::Mutex<HashMap<u32, tokio::sync::oneshot::Sender<()>>>);
+pub struct Analyses(std::sync::Mutex<RunningAnalyses>);
+
+type RunningAnalyses = HashMap<u32, Option<tokio::sync::oneshot::Sender<()>>>;
 
 impl Analyses {
     /// Result of `work`; `None` if it was cancelled, and then `work` has been dropped.
     async fn run<T>(&self, id: u32, work: impl Future<Output = T>) -> Option<T> {
         let (stop, stopped) = tokio::sync::oneshot::channel();
-        self.lock().insert(id, stop);
+        let earlier = self.lock().insert(id, Some(stop));
+        if matches!(earlier, Some(None)) {
+            self.lock().remove(&id);
+            return None;
+        }
         let result = tokio::select! {
             result = work => Some(result),
             _ = stopped => None,
@@ -85,12 +92,18 @@ impl Analyses {
     }
 
     fn cancel(&self, id: u32) {
-        if let Some(stop) = self.lock().remove(&id) {
-            let _ = stop.send(());
+        let mut running = self.lock();
+        match running.remove(&id) {
+            Some(Some(stop)) => {
+                let _ = stop.send(());
+            }
+            Some(None) | None => {
+                running.insert(id, None);
+            }
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<u32, tokio::sync::oneshot::Sender<()>>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, RunningAnalyses> {
         self.0
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -350,7 +363,9 @@ mod tests {
         assert!(result.is_none());
         assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
 
-        assert_eq!(analyses.run(3, async { 7 }).await, Some(7));
+        // Cancelled before it started, like 2 above: once only.
+        assert_eq!(analyses.run(2, async { 7 }).await, None);
+        assert_eq!(analyses.run(2, async { 7 }).await, Some(7));
         assert!(analyses.lock().is_empty());
     }
 

@@ -256,7 +256,8 @@ impl<H: SubsHost> Checker<H> {
 /// Items that a check may queue.
 ///
 /// Of a channel, the latest [`CHECK_WINDOW`] and those that came out after the last known one: the
-/// others were read only to be recorded. If none is known, the first ones only, so that a channel
+/// others were read only to be recorded. An item below every known one is older than all of them: it
+/// moved up because others were removed. If none is known, the first ones only, so that a channel
 /// whose ids changed does not fill the queue.
 ///
 /// A subscription made when only the first items of a list were read knows none of the others: on
@@ -273,7 +274,10 @@ fn candidates<'a>(
 ) -> &'a [FeedItem] {
     if !first_check && !feed.whole {
         let news = feed.items.iter().position(|item| seen.contains(&item.id));
-        let count = news.unwrap_or_default().max(CHECK_WINDOW as usize);
+        let last_known = feed.items.iter().rposition(|item| seen.contains(&item.id));
+        let window = CHECK_WINDOW as usize;
+        let latest = last_known.map_or(window, |last| window.min(last + 1));
+        let count = news.unwrap_or_default().max(latest);
         return &feed.items[..count.min(feed.items.len())];
     }
     let knows_all = match known {

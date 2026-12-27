@@ -706,6 +706,35 @@ async fn file_that_was_already_there_carries_a_notice() {
     queue.shutdown().await;
 }
 
+/// The same video queued twice, in two qualities: the first download makes the file of the second.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn file_of_a_download_queued_before_carries_a_notice() {
+    let h = Harness::new(
+        "already-there-pair",
+        &[
+            ("FAKE_YTDLP_KEEP_EXISTING", "1"),
+            ("FAKE_YTDLP_NO_PROGRESS", "1"),
+        ],
+    )
+    .await;
+    let mut config = h.config();
+    config.max_concurrent = 1;
+    let queue = h.start(config).await;
+    let rows = queue
+        .enqueue_many(vec![h.new_download(true), h.new_download(true)])
+        .await
+        .unwrap();
+    for row in &rows {
+        h.sink.wait_status(&row.id, S::Done).await;
+    }
+    assert_eq!(h.row(&rows[0].id).await.notice, None);
+    assert_eq!(
+        h.row(&rows[1].id).await.notice,
+        Some(DownloadNotice::AlreadyThere)
+    );
+    queue.shutdown().await;
+}
+
 /// Data arrived, so the file is new even if Windows gave it the creation time of a deleted one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn downloaded_file_with_an_old_creation_time_has_no_notice() {

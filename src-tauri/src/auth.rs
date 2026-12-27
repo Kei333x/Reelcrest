@@ -318,7 +318,7 @@ fn login_title(url: &Url) -> String {
 }
 
 /// Deletes what is in `dir`, not `dir`: its permissions are the restricted ones.
-fn empty_dir(dir: &Path) {
+pub(crate) fn empty_dir(dir: &Path) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };

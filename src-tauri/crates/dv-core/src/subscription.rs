@@ -159,6 +159,13 @@ pub fn normalize_output_dir(dir: Option<String>) -> Option<String> {
     dir.filter(|d| !d.trim().is_empty())
 }
 
+/// Problem of the folder of a subscription, if any.
+#[must_use]
+pub fn folder_problem(dir: Option<&str>) -> Option<String> {
+    dir.is_some_and(|dir| !Path::new(dir).is_absolute())
+        .then(|| FOLDER_NOT_ABSOLUTE.to_owned())
+}
+
 /// Problems of a `NewSubscription` (empty = valid).
 pub fn validate_new(new: &NewSubscription) -> Vec<String> {
     let mut problems = Vec::new();
@@ -166,13 +173,7 @@ pub fn validate_new(new: &NewSubscription) -> Vec<String> {
     if !(url.starts_with("http://") || url.starts_with("https://")) || url.contains(' ') {
         problems.push("The channel link is not valid.".to_owned());
     }
-    if new
-        .output_dir
-        .as_deref()
-        .is_some_and(|dir| !Path::new(dir).is_absolute())
-    {
-        problems.push(FOLDER_NOT_ABSOLUTE.to_owned());
-    }
+    problems.extend(folder_problem(new.output_dir.as_deref()));
     if !(MIN_CHECK_MINUTES..=MAX_CHECK_MINUTES).contains(&new.check_every_m) {
         problems.push(format!(
             "The interval must be between {MIN_CHECK_MINUTES} minutes and 7 days."
