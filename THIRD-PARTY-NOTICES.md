@@ -18,7 +18,8 @@ fetched by [`scripts/fetch-sidecars.ps1`](scripts/fetch-sidecars.ps1).
 
 The versions and tags to put in those links are the ones in `src-tauri/sidecars.lock.json`. The texts in `licenses/`
 belong to the pinned versions: after `scripts/fetch-sidecars.ps1 -Update` changes the pins, refresh them and regenerate
-the others with `node scripts/gen-source-offer.mjs` and `node scripts/gen-deno-licenses.mjs`.
+the others with `node scripts/gen-source-offer.mjs` and `node scripts/gen-deno-licenses.mjs <deno source folder>` (the
+unpacked source of the pinned Deno version).
 
 FFmpeg's DLLs sit next to `ffmpeg.exe` in the installation folder and can be replaced with a compatible build of your own.
 The build is reproducible: the same recipe gives the same files.

@@ -34,15 +34,16 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
   with the Windows Data Protection API (DPAPI) and the folders that hold them are restricted to the current
   user and `SYSTEM`.
 - **A proxy covers everything.** When one is set, yt-dlp, its updater and the sign-in and page search windows go
-  through it, WebRTC included, and thumbnails are not loaded. Changing it restarts the running downloads. A window that cannot use that kind of proxy does not
-  open: nothing falls back to the direct connection. A change applies to the work that starts from then on: a
-  download in progress ends on the network it started on.
+  through it, WebRTC included, and thumbnails are not loaded. A window that cannot use that kind of proxy does not
+  open: nothing falls back to the direct connection. Changing it closes those windows and puts the running downloads
+  back in the queue, to resume through the new network. Other work in progress, such as the analysis of a link, ends on
+  the network it started on.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/` | The interface. `app/` holds layout and providers, `features/<name>/` one folder per area (`downloads`, `captain` for the mascot, `analyze`, `playlist`, `subscriptions`, `accounts`, `components`, `settings`), `i18n/` the English and Italian strings. |
+| `src/` | The interface. `app/` holds layout and providers, `features/<name>/` one folder per area (`downloads`, `captain` for the mascot, `analyze`, `playlist`, `subscriptions`, `accounts`, `components`, `settings`), `i18n/` the English and Italian strings and the Italian text of the back-end errors (`errors.it.json`), which the Windows notifications use too. |
 | `src/bindings.ts` | Generated TypeScript types and command wrappers. |
 | `public/` | Files served unchanged: `theme.js` applies the saved theme before the first paint. |
 | `src-tauri/src/` | The Tauri application: thin `#[tauri::command]` functions in `api/`, typed events, window management. |
@@ -51,7 +52,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
 | `src-tauri/binaries/` | Helper executables, downloaded by `scripts/fetch-sidecars.ps1` (not stored in git). FFmpeg is our own reproducible LGPL build: `scripts/build-ffmpeg.ps1`. |
 | `src-tauri/installer-hooks.nsh` | Addition to the uninstaller: removes Reelcrest's data folders if the user asks for it. |
 | `src-tauri/sidecars.lock.json` | Pinned versions, URLs and SHA-256 checksums of the helper executables. |
-| `scripts/` | Checks, end-to-end and regression runners, fixture capture, helper download, license file generators. |
+| `scripts/` | Checks, end-to-end and regression runners, fixture capture, helper download, FFmpeg and installer builds, license file generators. |
 | `licenses/` | License texts of the bundled helper programs and of the compiled-in libraries, plus the source locations of the helper programs (`SOURCES.md`). Shipped with the installer. |
 | `tests/fixtures/` | Sanitized samples of yt-dlp and ffprobe output used by the parser tests. |
 | `tests/e2e/` | End-to-end scenarios that drive the real application through the Chrome DevTools Protocol. |

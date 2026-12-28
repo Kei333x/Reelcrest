@@ -12,7 +12,8 @@ starting anything large.
 - **No personal data in the repository**: no real names, email addresses, local paths, cookies or signed URLs.
   Test fixtures must be sanitized (`scripts/capture-fixtures.ps1` does it) and examples use `.example` domains.
 - Everything is written in English: code, comments, documentation and commit messages. The only exceptions
-  are the Italian translation (`src/i18n/it.ts`) and the tests that assert it.
+  are the Italian translations (`src/i18n/it.ts`, `src/i18n/errors.it.json`, `src-tauri/src/texts.rs`) and the tests
+  that assert them.
 
 ## Getting started
 
@@ -36,6 +37,9 @@ pnpm tauri dev
 - TypeScript is strict, without `any`. The interface calls the back end only through the hooks in
   `src/features/*/api.ts`.
 - User-visible text goes through i18n: add every string to both `src/i18n/en.ts` and `src/i18n/it.ts`.
+- The back end writes its error messages in English. Add the Italian text of each one to `src/i18n/errors.it.json`, with
+  at most one `{placeholder}`: a test fails if one is missing or left over. The tray menu and the notifications have
+  their texts in `src-tauri/src/texts.rs`.
 - Colors come only from the `--c-*` tokens in `src/index.css` (`bg-surface`, `text-fg`, `border-line`, …).
 - Accessible names are used by the end-to-end tests: update `tests/e2e/` when you change them.
 - Parser tests read the fixtures in `tests/fixtures/`; they never use the network.
