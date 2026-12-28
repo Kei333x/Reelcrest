@@ -23,7 +23,7 @@ use crate::MAIN_WINDOW;
 use crate::auth::Auth;
 use crate::sidecars::{self, YtDlpRuntime};
 use crate::subs::Subs;
-use crate::texts::{Texts, texts};
+use crate::texts::{Texts, error_text, texts};
 
 /// Key in the `settings` table that holds the app settings.
 pub const SETTINGS_KEY: &str = "app";
@@ -160,8 +160,9 @@ impl TauriSink {
         let app = self.app.clone();
         let store = self.store.clone();
         let id = id.clone();
-        let message = error.map(|e| e.message.clone());
-        let texts = texts(self.flags.language());
+        let language = self.flags.language();
+        let message = error.map(|e| error_text(&e.message, language).into_owned());
+        let texts = texts(language);
         tauri::async_runtime::spawn(async move {
             notify(&app, &store, texts, &id, status, message).await;
         });

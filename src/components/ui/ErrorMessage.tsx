@@ -1,4 +1,4 @@
-import { useTranslation } from "@/i18n";
+import { useErrorText, useTranslation } from "@/i18n";
 import { cn } from "@/lib/cn";
 
 interface ErrorMessageProps {
@@ -12,6 +12,7 @@ interface ErrorMessageProps {
 /** User-facing error: plain message, technical detail in an expandable element. */
 export function ErrorMessage({ message, detail, className, live = true }: ErrorMessageProps) {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   return (
     <div
       role={live ? "alert" : undefined}
@@ -20,7 +21,7 @@ export function ErrorMessage({ message, detail, className, live = true }: ErrorM
         className,
       )}
     >
-      <p>{message}</p>
+      <p>{errorText(message)}</p>
       {detail ? (
         <details className="mt-1">
           <summary className="cursor-pointer text-xs">{t("common.details")}</summary>

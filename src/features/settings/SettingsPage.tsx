@@ -3,7 +3,7 @@ import type { Language, Settings_Serialize, SubtitleMode, Theme, YtDlpChannel } 
 import { Button } from "@/components/ui/Button";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { LANGUAGES, useTranslation } from "@/i18n";
+import { LANGUAGES, useErrorText, useTranslation } from "@/i18n";
 import { AccountsSection } from "../accounts/AccountsSection";
 import { ComponentsSection } from "../components/ComponentsSection";
 import { LogsSection } from "../components/LogsSection";
@@ -115,6 +115,7 @@ function SettingsForm({ settings }: { settings: Settings_Serialize }) {
     patch({
       smartRequest: next === "video" ? video : audioRequest(audioPresetOf(draft.smartRequest)),
     });
+  const errorText = useErrorText();
   const pickError = pick.error ? toUserError(pick.error) : null;
 
   return (
@@ -125,12 +126,12 @@ function SettingsForm({ settings }: { settings: Settings_Serialize }) {
           className="rounded-ctl border border-danger-line bg-danger-bg p-2 text-sm text-danger"
         >
           {general.map((e) => (
-            <p key={`${e.field}:${e.message}`}>{e.message}</p>
+            <p key={`${e.field}:${e.message}`}>{errorText(e.message)}</p>
           ))}
         </div>
       ) : null}
       {otherError ? (
-        <ErrorMessage message={t("settings.saveError")} detail={otherError.message} />
+        <ErrorMessage message={t("settings.saveError")} detail={errorText(otherError.message)} />
       ) : null}
 
       <Section title={t("settings.sections.general")}>

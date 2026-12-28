@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import type { SettingsError } from "@/bindings";
+import { useErrorText } from "@/i18n";
 
 export const CONTROL =
   "min-h-10 rounded-ctl border border-line-strong bg-control px-3 text-sm text-fg aria-[invalid=true]:border-danger";
@@ -28,6 +29,7 @@ interface FieldProps {
 export function Field({ label, errors, hint, children }: FieldProps) {
   const id = useId();
   const messageId = `${id}-msg`;
+  const errorText = useErrorText();
   const hintId = `${id}-hint`;
   const describedBy =
     [hint ? hintId : null, errors.length > 0 ? messageId : null].filter(Boolean).join(" ") ||
@@ -46,7 +48,7 @@ export function Field({ label, errors, hint, children }: FieldProps) {
       {errors.length > 0 ? (
         <div id={messageId} role="alert" className="text-xs text-danger">
           {errors.map((e) => (
-            <p key={`${e.field}:${e.message}`}>{e.message}</p>
+            <p key={`${e.field}:${e.message}`}>{errorText(e.message)}</p>
           ))}
         </div>
       ) : null}
@@ -64,6 +66,7 @@ interface CheckProps {
 export function Check({ label, checked, onChange, errors = [] }: CheckProps) {
   const id = useId();
   const messageId = `${id}-msg`;
+  const errorText = useErrorText();
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="flex items-center gap-2 text-sm">
@@ -80,7 +83,7 @@ export function Check({ label, checked, onChange, errors = [] }: CheckProps) {
       {errors.length > 0 ? (
         <div id={messageId} role="alert" className="text-xs text-danger">
           {errors.map((e) => (
-            <p key={`${e.field}:${e.message}`}>{e.message}</p>
+            <p key={`${e.field}:${e.message}`}>{errorText(e.message)}</p>
           ))}
         </div>
       ) : null}
