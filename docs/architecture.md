@@ -34,7 +34,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
   with the Windows Data Protection API (DPAPI) and the folders that hold them are restricted to the current
   user and `SYSTEM`.
 - **A proxy covers everything.** When one is set, yt-dlp, its updater and the sign-in and page search windows go
-  through it, WebRTC included, and thumbnails are not loaded. A window that cannot use that kind of proxy does not
+  through it, WebRTC included, and thumbnails are not loaded. Changing it restarts the running downloads. A window that cannot use that kind of proxy does not
   open: nothing falls back to the direct connection. A change applies to the work that starts from then on: a
   download in progress ends on the network it started on.
 

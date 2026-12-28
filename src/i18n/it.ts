@@ -211,7 +211,7 @@ export const it: Translations = {
       proxy: "Proxy",
       proxyPlaceholder: "http://host:porta oppure socks5://host:porta",
       proxyHint:
-        "Usato per download, finestre di accesso e di ricerca nella pagina, e aggiornamenti. Con un proxy le miniature dei video non vengono caricate.",
+        "Usato per download, finestre di accesso e di ricerca nella pagina, e aggiornamenti. Con un proxy le miniature dei video non vengono caricate. Se lo cambi, i download in corso ripartono da dove erano.",
     },
     advanced: {
       filenameTemplate: "Modello del nome del file",

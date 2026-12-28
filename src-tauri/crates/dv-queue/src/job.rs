@@ -1093,7 +1093,8 @@ struct Outcome {
 /// - Natural failure: `Fail`. If the user cancelled in the meantime, only `Cancel` (they no longer
 ///   want the download, and an error would be notified); if they paused it stays `Error`, but without
 ///   automatic retry (the user asked to stop it).
-/// - Work interrupted by us: the intent applies (`Stall` → network `Fail`, retryable).
+/// - Work interrupted by us: the intent applies (`Stall` → network `Fail`, retryable; `Restart` →
+///   back in the queue).
 fn decide(end: JobEnd, intent: Option<Intent>, stall: impl FnOnce() -> UserError) -> Outcome {
     let one = |event, error, auto_retry| Outcome {
         events: vec![(event, error)],
@@ -1104,11 +1105,17 @@ fn decide(end: JobEnd, intent: Option<Intent>, stall: impl FnOnce() -> UserError
         JobEnd::Failed(error) => match intent {
             Some(Intent::Cancel) => one(DownloadEvent::Cancel, None, false),
             Some(Intent::Pause) => one(DownloadEvent::Fail, Some(error), false),
-            Some(Intent::Stall) | None => one(DownloadEvent::Fail, Some(error), true),
+            Some(Intent::Stall | Intent::Restart) | None => {
+                one(DownloadEvent::Fail, Some(error), true)
+            }
         },
         JobEnd::Interrupted => match intent {
             Some(Intent::Cancel) => one(DownloadEvent::Cancel, None, false),
             Some(Intent::Pause) => one(DownloadEvent::Pause, None, false),
+            Some(Intent::Restart) => Outcome {
+                events: vec![(DownloadEvent::Pause, None), (DownloadEvent::Resume, None)],
+                auto_retry: false,
+            },
             Some(Intent::Stall) => one(DownloadEvent::Fail, Some(stall()), true),
             None => one(
                 DownloadEvent::Fail,

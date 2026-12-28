@@ -55,6 +55,7 @@
 //! - `temps`: one `analyze|download <exists> <TEMP> <TMP>` line per invocation (separated by tabs;
 //!   `exists`: the `TEMP` folder was there at the start);
 //! - `analyze_cookies`: one URL per line, the analyses that received `--cookies`;
+//! - `proxies`: one line per download, its `--proxy` value (empty without one);
 //! - `cookies_args`: one path per line, the `--cookies` value of each download that receives
 //!   it; `cookies_seen`: content of that file at the start of the last download.
 //!
@@ -305,8 +306,27 @@ fn record_cookies(config: &Config, cookies: &Path) {
     let _ = fs::write(dir.join("cookies_seen"), seen);
 }
 
+/// Appends the `--proxy` value of this download (empty without one) to the state folder.
+fn record_proxy(config: &Config, args: &[String]) {
+    let Some(dir) = config.get("FAKE_YTDLP_STATE_DIR").map(PathBuf::from) else {
+        return;
+    };
+    let proxy = args
+        .windows(2)
+        .find(|pair| pair[0] == "--proxy")
+        .map_or("", |pair| pair[1].as_str());
+    if let Ok(mut file) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("proxies"))
+    {
+        let _ = writeln!(file, "{proxy}");
+    }
+}
+
 fn run_download(config: &Config, args: &[String], invocation: u64) -> u8 {
     let target = parse_target(args);
+    record_proxy(config, args);
     let cookies = cookies_arg(args);
     if let Some(cookies) = &cookies {
         record_cookies(config, cookies);

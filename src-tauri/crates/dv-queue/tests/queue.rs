@@ -147,6 +147,64 @@ async fn pause_during_download_keeps_temp_and_resume_completes() {
     queue.shutdown().await;
 }
 
+/// The options of `config` with this proxy.
+fn options(config: &dv_queue::QueueConfig, proxy: Option<&str>) -> dv_queue::DownloadOptions {
+    dv_queue::DownloadOptions {
+        filename_template: config.filename_template.clone(),
+        embed_metadata: config.embed_metadata,
+        embed_thumbnail: config.embed_thumbnail,
+        embed_chapters: config.embed_chapters,
+        rate_limit_kib: config.rate_limit_kib,
+        proxy: proxy.map(str::to_owned),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn proxy_change_moves_running_downloads_to_the_new_proxy() {
+    let h = Harness::new("proxy-change", SLOW_LONG).await;
+    let config = h.config();
+    let queue = h.start(config.clone()).await;
+    let id = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    wait_progress(&h, &id).await;
+
+    h.set_fake(&[("FAKE_YTDLP_SCENARIO", "ok")]);
+    queue
+        .set_download_options(options(&config, Some("http://127.0.0.1:9")))
+        .await;
+    h.sink.wait_status(&id, S::Done).await;
+
+    assert_eq!(h.proxies(), ["", "http://127.0.0.1:9"]);
+    assert_eq!(h.row(&id).await.attempts, 0, "it is not a failure");
+    h.sink.assert_valid_sequences(&from_queued());
+    queue.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn other_options_leave_running_downloads_alone_and_a_pause_wins_over_the_proxy() {
+    let h = Harness::new("proxy-pause", SLOW_LONG).await;
+    let config = h.config();
+    let queue = h.start(config.clone()).await;
+    let id = queue.enqueue(h.new_download(true)).await.unwrap().id;
+    wait_progress(&h, &id).await;
+
+    let mut slower = options(&config, None);
+    slower.embed_metadata = !slower.embed_metadata;
+    queue.set_download_options(slower).await;
+    assert_eq!(h.row(&id).await.status, S::Downloading);
+    assert_eq!(h.invocations(), 1);
+
+    let (paused, ()) = tokio::join!(
+        queue.pause(&id),
+        queue.set_download_options(options(&config, Some("http://127.0.0.1:9")))
+    );
+    paused.unwrap();
+    h.sink.wait_status(&id, S::Paused).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(h.row(&id).await.status, S::Paused);
+    assert_eq!(h.invocations(), 1);
+    queue.shutdown().await;
+}
+
 /// Time of the job's first `progress` event.
 fn first_progress_at(h: &Harness, id: &DownloadId) -> Instant {
     h.sink
@@ -645,14 +703,16 @@ async fn download_options_apply_to_the_next_jobs() {
 
     let first = queue.enqueue(h.new_download(true)).await.unwrap().id;
     h.sink.wait_status(&first, S::Done).await;
-    queue.set_download_options(dv_queue::DownloadOptions {
-        filename_template: "new - %(title)s [%(id)s].%(ext)s".to_owned(),
-        embed_metadata: false,
-        embed_thumbnail: false,
-        embed_chapters: false,
-        rate_limit_kib: Some(256),
-        proxy: Some("http://127.0.0.1:9".to_owned()),
-    });
+    queue
+        .set_download_options(dv_queue::DownloadOptions {
+            filename_template: "new - %(title)s [%(id)s].%(ext)s".to_owned(),
+            embed_metadata: false,
+            embed_thumbnail: false,
+            embed_chapters: false,
+            rate_limit_kib: Some(256),
+            proxy: Some("http://127.0.0.1:9".to_owned()),
+        })
+        .await;
     let second = queue.enqueue(h.new_download(true)).await.unwrap().id;
     h.sink.wait_status(&second, S::Done).await;
 

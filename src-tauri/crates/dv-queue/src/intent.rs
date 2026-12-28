@@ -8,6 +8,8 @@
 pub(crate) enum Intent {
     /// No data from yt-dlp for `stall_timeout` (internal): becomes `Fail` with `Network`.
     Stall,
+    /// The network settings changed (internal): becomes `Paused` and right away `Queued`.
+    Restart,
     /// User pause or app shutdown: becomes `Paused`.
     Pause,
     /// Cancellation (also from `remove`): becomes `Canceled`.
@@ -15,12 +17,13 @@ pub(crate) enum Intent {
 }
 
 impl Intent {
-    /// Precedence: `Cancel > Pause > Stall`.
+    /// Precedence: `Cancel > Pause > Restart > Stall`.
     fn rank(self) -> u8 {
         match self {
             Self::Stall => 0,
-            Self::Pause => 1,
-            Self::Cancel => 2,
+            Self::Restart => 1,
+            Self::Pause => 2,
+            Self::Cancel => 3,
         }
     }
 
@@ -41,7 +44,12 @@ impl Intent {
 mod tests {
     use super::*;
 
-    const ALL: [Intent; 3] = [Intent::Stall, Intent::Pause, Intent::Cancel];
+    const ALL: [Intent; 4] = [
+        Intent::Stall,
+        Intent::Restart,
+        Intent::Pause,
+        Intent::Cancel,
+    ];
 
     #[test]
     fn first_intent_is_always_recorded() {
@@ -55,6 +63,8 @@ mod tests {
     #[test]
     fn higher_precedence_replaces_lower() {
         let mut current = Some(Intent::Stall);
+        assert!(Intent::merge(&mut current, Intent::Restart));
+        assert_eq!(current, Some(Intent::Restart));
         assert!(Intent::merge(&mut current, Intent::Pause));
         assert_eq!(current, Some(Intent::Pause));
         assert!(Intent::merge(&mut current, Intent::Cancel));
@@ -67,7 +77,9 @@ mod tests {
             (Intent::Cancel, Intent::Pause),
             (Intent::Cancel, Intent::Stall),
             (Intent::Cancel, Intent::Cancel),
+            (Intent::Pause, Intent::Restart),
             (Intent::Pause, Intent::Stall),
+            (Intent::Restart, Intent::Stall),
             (Intent::Pause, Intent::Pause),
             (Intent::Stall, Intent::Stall),
         ] {

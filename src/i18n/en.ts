@@ -209,7 +209,7 @@ export const en = {
       proxy: "Proxy",
       proxyPlaceholder: "http://host:port or socks5://host:port",
       proxyHint:
-        "Used for downloads, sign-in and page search windows, and updates. With a proxy, video thumbnails are not loaded.",
+        "Used for downloads, sign-in and page search windows, and updates. With a proxy, video thumbnails are not loaded. Changing it restarts the running downloads from where they were.",
     },
     advanced: {
       filenameTemplate: "File name template",

@@ -359,6 +359,15 @@ impl Harness {
     }
 
     /// Downloads started by the fake yt-dlp.
+    /// `--proxy` value of each download started so far (empty without one).
+    pub fn proxies(&self) -> Vec<String> {
+        std::fs::read_to_string(self.state.join("proxies"))
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+
     pub fn invocations(&self) -> u64 {
         self.counter("invocations")
     }

@@ -143,7 +143,7 @@ pub struct QueueConfig {
 }
 
 /// Download options that can be changed while the queue runs ([`Queue::set_download_options`]):
-/// they apply to jobs that start after the change; running ones do not change.
+/// they apply to jobs that start after the change. Running ones do not change, except for the proxy.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[allow(
     clippy::struct_excessive_bools,
@@ -561,13 +561,26 @@ impl Queue {
         }
     }
 
-    /// New download options for the jobs that will start from now on.
-    pub fn set_download_options(&self, options: DownloadOptions) {
-        *self
-            .inner
-            .options
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = options;
+    /// New download options for the jobs that will start from now on. If the proxy changes, the
+    /// active jobs go back to the queue and resume with the new one: they must not keep using a
+    /// network the user has just left.
+    pub async fn set_download_options(&self, options: DownloadOptions) {
+        let previous = {
+            let mut current = self
+                .inner
+                .options
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            std::mem::replace(&mut *current, options.clone())
+        };
+        if previous.proxy == options.proxy {
+            return;
+        }
+        // The options are already written: a job started in the meantime reads the new ones.
+        let control = self.inner.control.lock().await;
+        for (id, job) in &control.active {
+            job.request(id, Intent::Restart);
+        }
     }
 
     /// Changes the number of concurrent downloads. Raising it starts more jobs right away;

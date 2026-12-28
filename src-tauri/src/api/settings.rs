@@ -119,7 +119,10 @@ async fn apply_settings(state: &Downloads, settings: &Settings) {
         .queue
         .set_max_concurrent(settings.max_concurrent as usize)
         .await;
-    state.queue.set_download_options(download_options(settings));
+    state
+        .queue
+        .set_download_options(download_options(settings))
+        .await;
     state.flags.apply(settings);
 }
 
