@@ -50,6 +50,7 @@
     "resources": {
       "binaries/ffmpeg/*": "ffmpeg/",
       "../LICENSE": "LICENSE",
+      "../BRAND.md": "BRAND.md",
       "../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
       "../licenses/*": "licenses/",
       "sidecars.lock.json": "licenses/sidecars.lock.json"

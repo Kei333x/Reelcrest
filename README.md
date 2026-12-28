@@ -122,7 +122,8 @@ Reelcrest does not circumvent DRM and will not download DRM-protected streams.
 
 ## License
 
-Reelcrest is released under the [MIT License](LICENSE).
+The source code of Reelcrest is released under the [MIT License](LICENSE). The name, the icon and Captain Reelcrest are
+not part of it: [BRAND.md](BRAND.md) says how you can use them.
 
 It runs yt-dlp, FFmpeg and Deno as separate programs, each under its own license; see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Reelcrest is an independent project and is not affiliated
