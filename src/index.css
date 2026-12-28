@@ -3,64 +3,89 @@
 /* The theme is decided by the `dark` class on the root element (see features/settings/appearance.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Room for the side bar, and also for the Captain (the smallest window is 760x480). */
+@custom-variant wide (@media (min-width: 900px));
+@custom-variant roomy (@media (min-width: 900px) and (min-height: 600px));
+
+/* Titles only. SIL Open Font License, see THIRD-PARTY-NOTICES.md. */
+@font-face {
+  font-family: "Reelcrest Display";
+  src: url("./assets/reelcrest-display.woff") format("woff");
+  font-weight: 800;
+  font-style: italic;
+  font-display: block;
+}
+
 /*
  * Theme tokens.
  * Tailwind classes (`bg-surface`, `text-muted`, …) read these variables,
  * so components do not need `dark:` variants for colors.
  */
 :root {
+  accent-color: var(--c-accent);
   color-scheme: light dark;
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 
-  --c-app: #f6f7f9;
+  --c-app: #fbf9fa;
   --c-surface: #ffffff;
   --c-control: #ffffff;
-  --c-line: #e5e7eb;
-  --c-line-strong: #848a96;
-  --c-fg: #111827;
-  --c-fg-2: #374151;
-  --c-muted: #4b5563;
-  --c-accent: #2563eb;
-  --c-accent-hover: #1d4ed8;
-  --c-on-accent: #ffffff;
-  --c-focus: #1d4ed8;
-  --c-danger: #b91c1c;
-  --c-danger-bg: #fef2f2;
-  --c-danger-line: #fecaca;
-  --c-success: #047857;
-  --c-success-bg: #ecfdf5;
-  --c-track: #e5e7eb;
-  --c-inset: #eceef2;
+  --c-line: #ddd0d6;
+  --c-line-strong: #836e78;
+  --c-fg: #23131b;
+  --c-fg-2: #47323c;
+  --c-muted: #64515b;
+  --c-accent: #f2641c;
+  --c-accent-hover: #ff7d38;
+  --c-on-accent: #1b0d14;
+  --c-focus: #6b1d39;
+  --c-danger: #a62b12;
+  --c-on-danger: #ffffff;
+  --c-danger-bg: #fdf1ee;
+  --c-danger-line: #efc2b6;
+  --c-success: #17663f;
+  --c-success-bg: #e8f5ee;
+  --c-track: #ddd0d6;
+  --c-inset: #f1e9ed;
   --c-tab-active: #ffffff;
-  --c-hover: #f3f4f6;
-  --c-selected: #eff6ff;
-  --c-thumb: #d9e3f0;
+  --c-hover: #f1e9ed;
+  --c-selected: #fbeef2;
+  --c-thumb: #e6d9df;
+
+  /* The brand, the same in both themes: velvet curtain, film, crest. */
+  --c-stage: #6b1d39;
+  --c-on-stage: #ffffff;
+  --c-stage-2: #f6dce4;
+  --c-film: #24121b;
+  --c-film-edge: #a58e99;
+  --c-film-empty: #4a3240;
+  --c-crest: #ffdc55;
 }
 
 :root.dark {
-  --c-app: #0f1115;
-  --c-surface: #161920;
-  --c-control: #1c2029;
-  --c-line: #262a33;
-  --c-line-strong: #6b7385;
-  --c-fg: #e5e7eb;
-  --c-fg-2: #d1d5db;
-  --c-muted: #a8afbb;
-  --c-accent: #60a5fa;
-  --c-accent-hover: #93c5fd;
-  --c-on-accent: #0f1115;
-  --c-focus: #93c5fd;
-  --c-danger: #fca5a5;
-  --c-danger-bg: #1d1517;
-  --c-danger-line: #5b2a2e;
-  --c-success: #6ee7b7;
-  --c-success-bg: #11261e;
-  --c-track: #2a2f3a;
-  --c-inset: #1a1d24;
-  --c-tab-active: #2a2f3a;
-  --c-hover: #242935;
-  --c-selected: #1a2536;
-  --c-thumb: #243247;
+  --c-app: #171114;
+  --c-surface: #22191e;
+  --c-control: #2a1f25;
+  --c-line: #3a2b33;
+  --c-line-strong: #927c87;
+  --c-fg: #f6eff2;
+  --c-fg-2: #e4d8dd;
+  --c-muted: #bfadb6;
+  --c-accent: #f2641c;
+  --c-accent-hover: #ff7d38;
+  --c-on-accent: #1b0d14;
+  --c-focus: #ffdc55;
+  --c-danger: #ffa08a;
+  --c-on-danger: #1b0d14;
+  --c-danger-bg: #2b1613;
+  --c-danger-line: #6b3328;
+  --c-success: #8fddb0;
+  --c-success-bg: #14271c;
+  --c-track: #3a2b33;
+  --c-inset: #1f161b;
+  --c-tab-active: #30232a;
+  --c-hover: #30232a;
+  --c-selected: #352029;
+  --c-thumb: #3a2b33;
 }
 
 @theme inline {
@@ -76,6 +101,7 @@
   --color-accent-hover: var(--c-accent-hover);
   --color-on-accent: var(--c-on-accent);
   --color-danger: var(--c-danger);
+  --color-on-danger: var(--c-on-danger);
   --color-danger-bg: var(--c-danger-bg);
   --color-danger-line: var(--c-danger-line);
   --color-success: var(--c-success);
@@ -86,6 +112,13 @@
   --color-hover: var(--c-hover);
   --color-selected: var(--c-selected);
   --color-thumb: var(--c-thumb);
+  --color-stage: var(--c-stage);
+  --color-on-stage: var(--c-on-stage);
+  --color-stage-2: var(--c-stage-2);
+  --color-film: var(--c-film);
+  --color-film-empty: var(--c-film-empty);
+  --color-crest: var(--c-crest);
+  --font-display: "Reelcrest Display", "Trebuchet MS", sans-serif;
   --radius-card: 14px;
   --radius-ctl: 10px;
 }
@@ -105,4 +138,79 @@ body {
 ::placeholder {
   color: var(--c-muted);
   opacity: 1;
+}
+
+/* Titles in the brand font. */
+@utility title-display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* Velvet background: the focus ring takes the colour of the crest in both themes. */
+@utility velvet {
+  --c-focus: var(--c-crest);
+  background: var(--c-stage);
+  color: var(--c-on-stage);
+}
+
+/* Film: perforations along the top and bottom edges. */
+@utility film {
+  position: relative;
+  background: var(--c-film);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 3px;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--c-film-edge) 0 6px, transparent 6px 13px);
+  }
+  &::before {
+    top: 2px;
+  }
+  &::after {
+    bottom: 2px;
+  }
+}
+
+/* A step of unknown length (joining video and audio): light runs along the film. */
+@utility film-running {
+  background:
+    linear-gradient(90deg, var(--c-film) 40%, #7a5c1c 50%, var(--c-film) 60%) 0 0 / 300% 100%;
+  animation: film-light 1.8s steps(8) infinite;
+}
+@keyframes film-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* The Captain's scarf in the wind, while something downloads. In steps, like film: a smooth animation
+   takes a quarter of a processor core. */
+.captain-scarf {
+  transform-box: view-box;
+  transform-origin: -84px 116px;
+}
+[data-mood="work"] .captain-scarf {
+  animation: scarf 0.55s steps(3) infinite;
+}
+@keyframes scarf {
+  50% {
+    transform: rotate(9deg) scaleY(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

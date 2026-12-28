@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="1024" height="1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4f7cff"/>
-      <stop offset="1" stop-color="#2a3fd6"/>
-    </linearGradient>
+    <clipPath id="tile"><rect width="32" height="32" rx="7"/></clipPath>
   </defs>
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
-  <path d="M512 232v356" stroke="#fff" stroke-width="88" stroke-linecap="round" fill="none"/>
-  <path d="M356 452l156 156 156-156" stroke="#fff" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M288 688v36a68 68 0 0 0 68 68h312a68 68 0 0 0 68-68v-36" stroke="#fff" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect width="32" height="32" rx="7" fill="#6B1D39"/>
+  <g clip-path="url(#tile)">
+    <path fill="#FFF3CF" d="M7 21C6 26 5 29 3 32H22L21 26Z"/>
+    <path fill="#FFDC55" d="M8.5 15C6 10 5.5 6 6 2 8 5 9.5 7 10.5 9 10.5 6 11.2 3 12.6.8 14 4 14.6 6 14.8 8.4 16 6 17.6 4.4 19.4 3.4 19.8 7 19.2 9.6 18.6 12Z"/>
+    <circle cx="15.5" cy="19" r="9.6" fill="#FFF3CF"/>
+    <path fill="#FFDC55" d="M15.5 9.4A9.6 9.6 0 0 1 15.5 28.6C9 25 10 14 15.5 9.4Z"/>
+    <path fill="#E3AE95" d="M24 15C29 16 30 20 28.4 25 27 23 25.6 22.6 23.8 22.8Z"/>
+    <path fill="#7A3B22" d="M6 14.4 16 13.4V17.6L5.9 18.2Z"/>
+    <circle cx="13.4" cy="23.6" r="3.1" fill="#F2641C"/>
+    <circle cx="19.8" cy="16.2" r="4.7" fill="#D5F0F2" stroke="#2A1420" stroke-width="2"/>
+    <circle cx="20.3" cy="16.4" r="2.1" fill="#1B0D14"/>
+  </g>
 </svg>

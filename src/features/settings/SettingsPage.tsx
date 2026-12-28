@@ -2,6 +2,7 @@ import { type FormEvent, useRef, useState } from "react";
 import type { Language, Settings_Serialize, SubtitleMode, Theme, YtDlpChannel } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { LANGUAGES, useTranslation } from "@/i18n";
 import { AccountsSection } from "../accounts/AccountsSection";
 import { ComponentsSection } from "../components/ComponentsSection";
@@ -40,18 +41,17 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
   const settings = useSettings();
 
   return (
-    <main className="mx-auto flex h-screen max-w-3xl flex-col gap-4 overflow-auto p-4">
-      <header className="flex items-center gap-3 border-b border-line pb-4">
-        <Button onClick={onBack}>{t("settings.back")}</Button>
-        <h1 tabIndex={-1} className="text-xl font-bold text-fg">
-          {t("settings.title")}
-        </h1>
-      </header>
-      {settings.isError ? <ErrorMessage message={t("settings.loadError")} /> : null}
-      {settings.data ? <SettingsForm settings={settings.data} /> : null}
-      <AccountsSection />
-      <ComponentsSection />
-      <LogsSection />
+    <main className="flex h-screen flex-col">
+      <PageHeader title={t("settings.title")} onBack={onBack} />
+      <div className="relative min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
+          {settings.isError ? <ErrorMessage message={t("settings.loadError")} /> : null}
+          {settings.data ? <SettingsForm settings={settings.data} /> : null}
+          <AccountsSection />
+          <ComponentsSection />
+          <LogsSection />
+        </div>
+      </div>
     </main>
   );
 }
@@ -205,6 +205,12 @@ function SettingsForm({ settings }: { settings: Settings_Serialize }) {
             )}
           </Field>
         </div>
+        <Check
+          label={t("settings.general.showCaptain")}
+          checked={draft.showCaptain}
+          onChange={(v) => patch({ showCaptain: v })}
+          errors={err("showCaptain")}
+        />
         <Check
           label={t("settings.general.autostart")}
           checked={draft.autostart}

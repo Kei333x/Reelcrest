@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useCallback, useEffect, useRef } from "react";
 import { commands, type DownloadFilter, type DownloadId, events } from "@/bindings";
 import { i18n } from "@/i18n";
+import { useFlightLog } from "../captain/store";
 import { useSettings } from "../settings/api";
 import { downloadsKey } from "./cache";
 import { toUserError, unwrap } from "./commandError";
@@ -46,11 +47,23 @@ export function useDownloadEvents() {
       ready.push(done);
     };
 
-    track(events.downloadAdded.listen((e) => batcher.added(e.payload.row)));
-    track(events.downloadRemoved.listen((e) => batcher.removed(e.payload.id)));
+    const log = useFlightLog.getState();
+    track(
+      events.downloadAdded.listen((e) => {
+        log.noteAdded();
+        batcher.added(e.payload.row);
+      }),
+    );
+    track(
+      events.downloadRemoved.listen((e) => {
+        log.noteRemoved(e.payload.id);
+        batcher.removed(e.payload.id);
+      }),
+    );
     track(
       events.downloadStatus.listen((e) => {
         const { id, status, error, notice } = e.payload;
+        log.noteStatus(id, status);
         batcher.patch(id, {
           status,
           error: error ?? null,

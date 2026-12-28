@@ -8,14 +8,14 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-accent font-semibold text-on-accent hover:bg-accent-hover",
   secondary: "border border-line-strong bg-control text-fg-2 hover:bg-hover",
   ghost: "text-fg-2 hover:bg-hover",
-  danger: "bg-danger font-semibold text-on-accent hover:opacity-90",
+  danger: "bg-danger font-semibold text-on-danger hover:opacity-90",
 };
 
 const SIZES: Record<Size, string> = {
   sm: "h-9 rounded-[9px] px-3",
   md: "h-10 rounded-ctl px-3.5",
   lg: "h-11 rounded-ctl px-5",
-  icon: "h-11 w-11 shrink-0 rounded-ctl",
+  icon: "h-10 w-10 shrink-0 rounded-ctl",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

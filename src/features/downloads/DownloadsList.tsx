@@ -5,7 +5,7 @@ import { useTranslation } from "@/i18n";
 import { DownloadRow } from "./DownloadRow";
 import type { RowAction } from "./format";
 
-const ROW_HEIGHT = 112;
+const ROW_HEIGHT = 75;
 
 interface DownloadsListProps {
   rows: DownloadRow_Serialize[];
@@ -145,7 +145,6 @@ export function DownloadsList({
                 key={row.id}
                 ref={virtualizer.measureElement}
                 data-index={item.index}
-                className="pb-2.5"
                 style={{
                   position: "absolute",
                   top: 0,

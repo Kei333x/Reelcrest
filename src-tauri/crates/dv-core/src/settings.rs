@@ -78,6 +78,8 @@ pub struct Settings {
     pub clipboard_watch: bool,
     /// Windows notification when a download finishes or fails.
     pub notifications: bool,
+    /// Show Captain Reelcrest, the mascot, in the main window.
+    pub show_captain: bool,
     /// Start with Windows.
     pub autostart: bool,
     /// Closing the window keeps the app in the system tray.
@@ -136,6 +138,7 @@ impl Default for Settings {
             smart_subtitles: None,
             clipboard_watch: false,
             notifications: true,
+            show_captain: true,
             autostart: false,
             close_to_tray: true,
             theme: Theme::System,

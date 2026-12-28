@@ -3,6 +3,7 @@ import type { Subscription_Serialize } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { Modal } from "@/components/ui/Modal";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useTranslation } from "@/i18n";
 import { toUserError } from "../downloads/commandError";
 import {
@@ -52,52 +53,51 @@ export function SubscriptionsPage({ onBack }: SubscriptionsPageProps) {
   }, [subs.length]);
 
   return (
-    <main className="mx-auto flex h-screen max-w-3xl flex-col gap-4 overflow-auto p-4">
-      <header className="flex items-center gap-3 border-b border-line pb-4">
-        <Button onClick={onBack}>{t("settings.back")}</Button>
-        <h1 ref={headingRef} tabIndex={-1} className="flex-1 text-xl font-bold text-fg">
-          {t("subscriptions.title")}
-        </h1>
+    <main className="flex h-screen flex-col">
+      <PageHeader title={t("subscriptions.title")} onBack={onBack} titleRef={headingRef}>
         <Button variant="primary" onClick={() => setDialog({ kind: "add" })}>
           {t("subscriptions.add")}
         </Button>
-      </header>
+      </PageHeader>
+      <div className="relative min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
+          {list.isError ? <ErrorMessage message={t("subscriptions.loadError")} /> : null}
+          {notice ? <ErrorMessage message={notice.message} detail={notice.detail} /> : null}
 
-      {list.isError ? <ErrorMessage message={t("subscriptions.loadError")} /> : null}
-      {notice ? <ErrorMessage message={notice.message} detail={notice.detail} /> : null}
+          {list.data && subs.length === 0 ? (
+            <div className="p-6 text-center text-muted">
+              <p className="font-medium">{t("subscriptions.emptyTitle")}</p>
+              <p className="text-sm">{t("subscriptions.emptyHint")}</p>
+            </div>
+          ) : null}
 
-      {list.data && subs.length === 0 ? (
-        <div className="p-6 text-center text-muted">
-          <p className="font-medium">{t("subscriptions.emptyTitle")}</p>
-          <p className="text-sm">{t("subscriptions.emptyHint")}</p>
+          <ul aria-label={t("subscriptions.listLabel")} className="flex flex-col gap-2">
+            {subs.map((sub) => (
+              <li
+                key={sub.id}
+                className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3"
+              >
+                <SubscriptionItem
+                  sub={sub}
+                  checking={checkingIds.has(sub.id)}
+                  checkBusy={checkingIds.size > 0}
+                  toggling={update.isPending}
+                  onToggle={() => {
+                    update.reset();
+                    update.mutate({ ...sub, enabled: !sub.enabled });
+                  }}
+                  onCheck={() => {
+                    check.reset();
+                    check.mutate(sub.id);
+                  }}
+                  onEdit={() => setDialog({ kind: "edit", sub })}
+                  onRemove={() => setToRemove(sub)}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : null}
-
-      <ul aria-label={t("subscriptions.listLabel")} className="flex flex-col gap-2">
-        {subs.map((sub) => (
-          <li
-            key={sub.id}
-            className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3"
-          >
-            <SubscriptionItem
-              sub={sub}
-              checking={checkingIds.has(sub.id)}
-              checkBusy={checkingIds.size > 0}
-              toggling={update.isPending}
-              onToggle={() => {
-                update.reset();
-                update.mutate({ ...sub, enabled: !sub.enabled });
-              }}
-              onCheck={() => {
-                check.reset();
-                check.mutate(sub.id);
-              }}
-              onEdit={() => setDialog({ kind: "edit", sub })}
-              onRemove={() => setToRemove(sub)}
-            />
-          </li>
-        ))}
-      </ul>
+      </div>
 
       {dialog ? (
         <SubscriptionDialog

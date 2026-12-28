@@ -23,12 +23,13 @@ export default {
     await app.cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await ui.click("textbox", "Link to download");
 
-    // Expected order: the actionable elements of the top bar and the filters row, in DOM order.
+    // Expected order: the actionable elements of the header, the side bar and the toolbar, in DOM order.
     const expected = await ui.eval(`(() => {
       const header = document.querySelector('main > header');
-      const filters = document.querySelector('[role="group"][aria-label="Filters"]').parentElement;
+      const nav = document.querySelector('main nav');
+      const toolbar = nav.nextElementSibling.firstElementChild;
       const sel = 'a[href], button, input, select, textarea, [tabindex]';
-      const all = [...header.querySelectorAll(sel), ...filters.querySelectorAll(sel)]
+      const all = [header, nav, toolbar].flatMap((e) => [...e.querySelectorAll(sel)])
         .filter((e) => !e.disabled && e.tabIndex >= 0 && window.__e2e.visible(e));
       return all.map((e) => window.__e2e.nameOf(e));
     })()`);
@@ -54,10 +55,10 @@ export default {
     // The buttons are reached in this order.
     const wanted = [
       "Smart Mode",
+      "All",
       "Import URL list…",
       "Subscriptions",
       "Settings",
-      "All",
       "Pause all",
       "Resume all",
     ];

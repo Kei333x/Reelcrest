@@ -7,6 +7,11 @@ export default {
   name: "06 Settings: concurrent downloads and language, persistence after restart",
   async run({ app, ui }) {
     await openSettings(ui);
+    // Only the content scrolls, not the whole page as well.
+    expect(
+      await ui.eval("document.documentElement.scrollHeight <= innerHeight"),
+      "the settings page has two scroll bars",
+    );
     await ui.type("spinbutton", { re: "^Concurrent downloads" }, "5");
     await ui.choose({ re: "^Language$" }, "it");
     await ui.click("button", "Salva");

@@ -232,3 +232,57 @@ describe("Ctrl+V with the focus on a control", () => {
     expect(useAnalyzeTarget.getState().url).toBeNull();
   });
 });
+
+describe("Header", () => {
+  const withRows = (...items: ReturnType<typeof makeRow>[]) =>
+    mocks.listDownloads.mockResolvedValue({ status: "ok", data: { items, nextCursor: null } });
+
+  it("says that there is nothing yet", async () => {
+    renderPage();
+    expect(await screen.findByText("Ready for take-off")).toBeTruthy();
+  });
+
+  it("does not claim that everything is done if the list cannot be read", async () => {
+    mocks.listDownloads.mockResolvedValue({
+      status: "error",
+      error: { code: "io", message: "disk", detail: null },
+    });
+    renderPage();
+    await screen.findByText("Unable to read the downloads list.");
+    expect(screen.queryByText("All home")).toBeNull();
+    expect(screen.queryByText("Ready for take-off")).toBeNull();
+  });
+
+  it("says the same thing with every filter", async () => {
+    renderPage();
+    await screen.findByText("Ready for take-off");
+    fireEvent.click(screen.getByRole("button", { name: "Completed" }));
+    await act(async () => {});
+    expect(screen.getByText("Ready for take-off")).toBeTruthy();
+  });
+
+  it("sums up the running downloads", async () => {
+    withRows(
+      makeRow({
+        status: "downloading",
+        progress: 0.5,
+        bytesDone: 50 * 1024 * 1024,
+        bytesTotal: 100 * 1024 * 1024,
+        speedBps: 10 * 1024 * 1024,
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText("1 on the way")).toBeTruthy();
+    expect(screen.getByText("10.0 MB/s · 5 s left")).toBeTruthy();
+  });
+
+  it("shows the Captain only if the setting is on", async () => {
+    renderPage();
+    await settled();
+    expect(document.querySelector("[data-mood]")).toBeTruthy();
+    cleanup();
+    renderPage(makeSettings({ showCaptain: false }));
+    await settled();
+    expect(document.querySelector("[data-mood]")).toBeNull();
+  });
+});

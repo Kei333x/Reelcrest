@@ -24,6 +24,7 @@ export function makeSettings(overrides: Partial<Settings_Serialize> = {}): Setti
     smartSubtitles: null,
     clipboardWatch: true,
     notifications: true,
+    showCaptain: true,
     autostart: false,
     closeToTray: false,
     theme: "system",

@@ -59,7 +59,7 @@ export default {
       "Open button missing",
     );
     const usual = await ui.rowBox();
-    expect(usual.height >= 101 && usual.outside === 0, `row box: ${JSON.stringify(usual)}`);
+    expect(usual.height >= 72 && usual.outside === 0, `row box: ${JSON.stringify(usual)}`);
     const tall = await ui.rowBox(200);
     expect(
       tall.height > 200 && tall.outside === 0 && !tall.overlap,

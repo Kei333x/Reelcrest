@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 import type { DownloadRow_Serialize } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
+import { FilmStrip } from "@/components/ui/FilmStrip";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { RemoteImage } from "@/features/settings/RemoteImage";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -29,7 +29,7 @@ interface DownloadRowProps {
   onLogin?: (domain: string) => void;
 }
 
-// Actions shown as a 44x44 icon; the others (Open, Show in folder) stay textual.
+// Actions shown as an icon; the others (Open, Show in folder) stay textual.
 const ICON_ACTIONS: Partial<Record<RowAction, IconName>> = {
   pause: "pause",
   resume: "resume",
@@ -91,78 +91,94 @@ export function DownloadRow({
       onClick={() => onSelect(row.id)}
       onDoubleClick={row.status === "done" ? () => onAction("open", row) : undefined}
       className={cn(
-        "flex min-h-[102px] items-center gap-4 rounded-card border bg-surface p-3.5",
-        row.status === "error" ? "border-danger-line" : "border-line",
+        "flex min-h-[72px] items-center gap-4 border-t border-line py-2.5 pr-1 pl-3",
         // Accent bar on the left: the background alone does not reach 3:1 (WCAG 1.4.11).
         selected && "bg-selected shadow-[inset_4px_0_0_0_var(--color-accent)]",
       )}
     >
-      <div className="relative h-[72px] w-32 shrink-0 overflow-hidden rounded-ctl bg-thumb">
+      <div className="relative h-[54px] w-24 shrink-0 overflow-hidden rounded-md bg-thumb">
         {row.thumbnailUrl ? (
           <RemoteImage src={row.thumbnailUrl} className="h-full w-full object-cover" />
         ) : null}
         {row.durationS !== null ? (
-          <span className="tabular-nums absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 text-xs text-white">
+          <span className="tabular-nums absolute right-1 bottom-1 rounded-sm bg-black/80 px-1 text-xs text-white">
             {clock(row.durationS)}
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline gap-2">
-          <span className="truncate text-[15px] font-semibold text-fg" title={title}>
-            {title}
-          </span>
-          {row.qualityLabel ? (
-            <span className="shrink-0 text-[13px] text-muted">{row.qualityLabel}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-x-5 gap-y-1.5 min-[1060px]:flex-row min-[1060px]:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-baseline gap-2">
+            <span className="truncate text-[15px] font-semibold text-fg" title={title}>
+              {title}
+            </span>
+            {row.qualityLabel ? (
+              <span className="shrink-0 text-[13px] text-muted">{row.qualityLabel}</span>
+            ) : null}
+          </div>
+          {row.playlist ? (
+            <p className="truncate text-[13px] text-muted">
+              {row.playlist.title} · {row.playlist.index}/{row.playlist.count}
+            </p>
+          ) : null}
+          {row.status === "error" && row.error ? (
+            <div className="flex flex-col items-start gap-1">
+              <ErrorMessage
+                message={row.error.message}
+                detail={row.error.detail}
+                live={false}
+                className="border-0 bg-transparent p-0 text-[13px]"
+              />
+              {loginDomain && onLogin ? (
+                <Button
+                  variant="primary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onLogin(loginDomain);
+                  }}
+                >
+                  {t("downloads.signIn", { domain: loginDomain })}
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="tabular-nums flex flex-wrap gap-x-2.5 text-[13px] text-muted">
+              <span className={cn(row.status === "done" && "text-success")}>
+                {statusLabel(row.status)}
+              </span>
+              {sizeText ? <span>{sizeText}</span> : null}
+              {running ? <span>{formatSpeed(row.speedBps)}</span> : null}
+              {row.subtitles ? (
+                <span>
+                  {t("downloads.subtitlesOf", { languages: row.subtitles.languages.join(", ") })}
+                </span>
+              ) : null}
+            </div>
+          )}
+          {row.status === "done" && row.notice ? (
+            <p className="truncate text-[13px] text-muted" title={t(`downloads.${row.notice}`)}>
+              {t(`downloads.${row.notice}`)}
+            </p>
           ) : null}
         </div>
-        {row.playlist ? (
-          <p className="truncate text-[13px] text-muted">
-            {row.playlist.title} · {row.playlist.index}/{row.playlist.count}
-          </p>
-        ) : null}
         {showProgress ? (
-          <ProgressBar value={row.progress} label={t("downloads.progressOf", { title })} />
-        ) : null}
-        {row.status === "error" && row.error ? (
-          <div className="flex flex-col items-start gap-1">
-            <ErrorMessage
-              message={row.error.message}
-              detail={row.error.detail}
-              live={false}
-              className="border-0 bg-transparent p-0 text-[13px]"
+          <div className="flex shrink-0 items-center gap-2.5">
+            <FilmStrip
+              value={row.status === "postprocessing" ? null : row.progress}
+              label={t("downloads.progressOf", { title })}
+              image={row.thumbnailUrl}
+              still={row.status === "paused"}
+              className="flex-1 min-[1060px]:w-[168px]"
             />
-            {loginDomain && onLogin ? (
-              <Button
-                variant="primary"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onLogin(loginDomain);
-                }}
-              >
-                {t("downloads.signIn", { domain: loginDomain })}
-              </Button>
-            ) : null}
+            <div className="tabular-nums w-[68px] text-right text-xs text-muted">
+              {row.status !== "postprocessing" && row.progress !== null ? (
+                <span aria-hidden="true" className="block text-sm font-bold text-fg">
+                  {`${Math.floor(row.progress * 100)}%`}
+                </span>
+              ) : null}
+              {running ? formatDuration(row.etaS) : null}
+            </div>
           </div>
-        ) : (
-          <div className="tabular-nums flex flex-wrap gap-x-3.5 text-[13px] text-muted">
-            <span className={cn(row.status === "done" && "text-success")}>
-              {statusLabel(row.status)}
-            </span>
-            {sizeText ? <span>{sizeText}</span> : null}
-            {running ? <span>{formatSpeed(row.speedBps)}</span> : null}
-            {running ? <span>{formatDuration(row.etaS)}</span> : null}
-            {row.subtitles ? (
-              <span>
-                {t("downloads.subtitlesOf", { languages: row.subtitles.languages.join(", ") })}
-              </span>
-            ) : null}
-          </div>
-        )}
-        {row.status === "done" && row.notice ? (
-          <p className="truncate text-[13px] text-muted" title={t(`downloads.${row.notice}`)}>
-            {t(`downloads.${row.notice}`)}
-          </p>
         ) : null}
       </div>
       <div
@@ -178,14 +194,15 @@ export function DownloadRow({
             if (target.isConnected) hadFocus.current = false;
           });
         }}
-        className="flex shrink-0 items-center gap-1.5"
+        className="flex shrink-0 items-center gap-0.5 [&>button:not([class*=w-10])]:mr-1"
       >
         {rowActions(row.status).map((action) => {
           const icon = ICON_ACTIONS[action];
           return (
             <Button
               key={action === "pause" || action === "resume" ? "toggle" : action}
-              size={icon ? "icon" : "md"}
+              size={icon ? "icon" : "sm"}
+              variant={icon ? "ghost" : "secondary"}
               aria-label={`${t(`actions.${action}`)}: ${title}`}
               title={t(`actions.${action}`)}
               onClick={(e) => {

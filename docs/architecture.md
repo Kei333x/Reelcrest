@@ -42,7 +42,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
 
 | Path | Contents |
 |---|---|
-| `src/` | The interface. `app/` holds layout and providers, `features/<name>/` one folder per area (`downloads`, `analyze`, `playlist`, `subscriptions`, `accounts`, `components`, `settings`), `i18n/` the English and Italian strings. |
+| `src/` | The interface. `app/` holds layout and providers, `features/<name>/` one folder per area (`downloads`, `captain` for the mascot, `analyze`, `playlist`, `subscriptions`, `accounts`, `components`, `settings`), `i18n/` the English and Italian strings. |
 | `src/bindings.ts` | Generated TypeScript types and command wrappers. |
 | `public/` | Files served unchanged: `theme.js` applies the saved theme before the first paint. |
 | `src-tauri/src/` | The Tauri application: thin `#[tauri::command]` functions in `api/`, typed events, window management. |

@@ -819,6 +819,8 @@ export type Settings_Deserialize = {
 	clipboardWatch?: boolean,
 	/**  Windows notification when a download finishes or fails. */
 	notifications?: boolean,
+	/**  Show Captain Reelcrest, the mascot, in the main window. */
+	showCaptain?: boolean,
 	/**  Start with Windows. */
 	autostart?: boolean,
 	/**  Closing the window keeps the app in the system tray. */
@@ -859,6 +861,8 @@ export type Settings_Serialize = {
 	clipboardWatch: boolean,
 	/**  Windows notification when a download finishes or fails. */
 	notifications: boolean,
+	/**  Show Captain Reelcrest, the mascot, in the main window. */
+	showCaptain: boolean,
 	/**  Start with Windows. */
 	autostart: boolean,
 	/**  Closing the window keeps the app in the system tray. */

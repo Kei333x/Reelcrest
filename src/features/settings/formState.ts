@@ -99,6 +99,7 @@ export const KNOWN_FIELDS = [
   "smartSubtitles",
   "clipboardWatch",
   "notifications",
+  "showCaptain",
   "autostart",
   "closeToTray",
   "theme",

@@ -20,7 +20,10 @@ export default {
       "filters group missing",
     );
     await ui.waitFor(`document.body.innerText.includes("No downloads")`, "empty state");
-    expect((await ui.text()).includes("Paste a link (Ctrl+V) to get started."), "hint missing");
+    expect(
+      (await ui.text()).includes("Copy a link in your browser and press Ctrl+V"),
+      "hint missing",
+    );
     expect((await ui.rows()).length === 0, "the list should be empty");
     // With the field empty the Analyze button must not be enabled.
     const disabled = await ui.eval(`${ui.find("button", "Analyze")}[0].disabled`);

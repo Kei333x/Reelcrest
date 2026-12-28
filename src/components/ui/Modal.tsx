@@ -119,14 +119,14 @@ export function Modal({
       }}
       onKeyDown={onKeyDown}
       className={cn(
-        "m-auto w-[min(40rem,92vw)] rounded-card border border-line-strong bg-surface p-5 text-fg shadow-xl backdrop:bg-black/50",
+        "m-auto w-[min(40rem,92vw)] rounded-card border border-line-strong bg-surface p-0 text-fg shadow-xl backdrop:bg-black/60",
         className,
       )}
     >
-      <h2 id={titleId} className="mb-3 text-lg font-semibold">
+      <h2 id={titleId} className="velvet title-display px-5 py-3.5 text-xl">
         {title}
       </h2>
-      {children}
+      <div className="p-5">{children}</div>
     </dialog>
   );
 }
