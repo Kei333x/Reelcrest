@@ -38,6 +38,8 @@ keeps a queue, and remembers your choices.
   off), so downloads keep working when sites change.
 - **Out of the way.** Closing the window keeps Reelcrest in the tray (can be turned off), with Windows notifications when
   a download ends and, if you want, start with Windows, a speed limit and an HTTP or SOCKS proxy.
+- **Captain Reelcrest**, the cockatiel at the top of the window, shows at a glance how things are going: goggles down while
+  something downloads, a finished video in the beak, crest up when something needs you. You can hide it in Settings.
 - **English and Italian**, light and dark theme, keyboard navigation and accessible labels.
 
 <p align="center">
@@ -50,8 +52,10 @@ keeps a queue, and remembers your choices.
 Reelcrest runs on Windows 10 and 11 (x64). It uses the WebView2 runtime that ships with Windows 11 (the
 installer fetches it on Windows 10 if it is missing).
 
-There is no pre-built installer yet. To get one, [build it from source](#build-from-source): the result is a
-per-user NSIS installer that needs no administrator rights.
+Download `Reelcrest_<version>_x64-setup.exe` from the [latest release](https://github.com/Kei333x/Reelcrest/releases/latest)
+and run it: it installs for your user only and needs no administrator rights. It is not signed, so Windows SmartScreen
+may ask you to confirm (**More info**, then **Run anyway**); the release page lists its SHA-256. You can also
+[build it from source](#build-from-source).
 
 Reelcrest was called downVID until December 2026. If you had built and installed it under that name, quit it, including from
 its tray icon, install Reelcrest and start it once: it takes over your history, settings, sign-ins and unfinished

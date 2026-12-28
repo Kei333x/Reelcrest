@@ -32,15 +32,24 @@ Building Reelcrest for yourself needs nothing more. If you publish an installer,
 programs above and must comply with their licenses. The installer built from this repository ships `LICENSE`,
 this file, everything in `licenses/` and FFmpeg's `LICENSE.txt`.
 
-That does not cover the libraries built into the FFmpeg DLLs (LAME, Opus, libvpx, dav1d and others; run
-`ffmpeg -buildconf` for the list). Their notices and, for the LGPL ones, their sources are not part of the build
-archive: collect them from the FFmpeg-Builds scripts at the pinned tag and ship them too.
+The libraries built into the FFmpeg DLLs (LAME, Opus, libvpx, dav1d and others; run `ffmpeg -buildconf` for the
+list) have their own licenses, collected in
+[`licenses/ffmpeg-libraries-LICENSES.txt`](licenses/ffmpeg-libraries-LICENSES.txt) for the pinned build. For the LGPL
+ones you must offer the sources too: take them from the commits pinned in the FFmpeg-Builds scripts. One of them,
+zvbi, is distributed as LGPL but has two source files with a GPL-2.0-only notice (`src/packet-830.c`, `src/pdc.c`).
 
 What also remains your responsibility is the source of the GPL and LGPL components (the yt-dlp executable and
 FFmpeg). Both licenses let you satisfy this by offering the corresponding source from a network location next
 to the binaries. `licenses/SOURCES.md` (bundled in the installer, generated from the pinned versions) lists the
 exact upstream source locations. They are upstream URLs that may disappear, so archive copies of those sources
 and build scripts and offer them next to the installer for as long as you offer the installer.
+
+## Font
+
+The titles use "Reelcrest Display" (`src/assets/reelcrest-display.woff`), a renamed copy of
+[Merriweather Sans](https://github.com/SorkinType/Merriweather-Sans) ExtraBold Italic with fewer characters. It is
+under the SIL Open Font License 1.1, which reserves the original name for the original font. Text:
+[`licenses/reelcrest-display-OFL.txt`](licenses/reelcrest-display-OFL.txt).
 
 ## Libraries compiled into Reelcrest
 
