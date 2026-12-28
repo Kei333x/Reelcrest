@@ -22,15 +22,14 @@
     },
     {
       "name": "ffmpeg",
-      "version": "n9.0.2-39-g7adfbe40dc",
+      "version": "9.0.3",
       "source": {
-        "repo": "FFmpeg-Builds/FFmpeg-Builds",
-        "tag": "autobuild-2026-10-31-12-59",
-        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip",
-        "checksumUrl": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/checksums.sha256"
+        "repo": "Kei333x/Reelcrest",
+        "tag": "v0.1.0",
+        "url": "https://github.com/Kei333x/Reelcrest/releases/download/v0.1.0/ffmpeg-9.0.3-win64-lgpl.zip"
       },
       "archive": {
-        "sha256": "e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0"
+        "sha256": "18a3781d65dfa7b2fd31df2845da5552e03ed07637d790a53c5678dfc29d575b"
       },
       "installDir": "ffmpeg",
       "legacyFiles": [
@@ -41,52 +40,52 @@
         {
           "file": "ffmpeg/avcodec-63.dll",
           "entry": "*/bin/avcodec-63.dll",
-          "sha256": "c20d1a5b282a83b5bc586b65b23cf4837d83c2caa3b4dd4863ede2dd0f1858b5"
-        },
-        {
-          "file": "ffmpeg/avdevice-63.dll",
-          "entry": "*/bin/avdevice-63.dll",
-          "sha256": "a806e0c109646c3dacdfadbf2a9bb33b1e8e4fa8b1d49b6e27c025e27f12ee60"
+          "sha256": "192c6cba5ee2916b387618c120bb855cb27ac5b8285a6c99920bc3210d09f47a"
         },
         {
           "file": "ffmpeg/avfilter-12.dll",
           "entry": "*/bin/avfilter-12.dll",
-          "sha256": "a56c3f9b6becf4809ee63f85fe1120bbbece56dd2ad700cf2403f8c36499ed4a"
+          "sha256": "ede2830f65e7eb574fa6c5ba79270cb8536860b6ca9b8fc5ec4ba04b5cf64799"
         },
         {
           "file": "ffmpeg/avformat-63.dll",
           "entry": "*/bin/avformat-63.dll",
-          "sha256": "7c13073a52f7ad76cfc1c7e76d782e89d88c1155cf2500c3320d034b507605f6"
+          "sha256": "1eb4de78431516ec3a6a7129c0d496de39eeda7cb341a7f0638bd4e65936490d"
         },
         {
           "file": "ffmpeg/avutil-61.dll",
           "entry": "*/bin/avutil-61.dll",
-          "sha256": "cb50cdee16a5031090330997b51c016fe7788487150cd07fa20ddbda4d108d09"
+          "sha256": "5bd9354d20c24c25a78dc50eaca6adb224b0626b4145f19dbb45b0504de54cab"
         },
         {
           "file": "ffmpeg/ffmpeg.exe",
           "entry": "*/bin/ffmpeg.exe",
-          "sha256": "ac68fc6b9c30b7378b54afccc7e9eff84b318ba1e876d9ab85c8b8cc1dd7e4ea"
+          "sha256": "27ef1492b0adea2e6cca2b0cd2cd9d9d4fb9dec7573bd595819ad90ba7e8105d"
         },
         {
           "file": "ffmpeg/ffprobe.exe",
           "entry": "*/bin/ffprobe.exe",
-          "sha256": "d339923de7cd0827f634fe4faba661bdbf384dab1e36c2224c51673193537a44"
+          "sha256": "cda1fe31f59517f76a291214dc11357845199a1eb3d19cf70a92d7ddb62f4ef9"
         },
         {
-          "file": "ffmpeg/swresample-7.dll",
-          "entry": "*/bin/swresample-7.dll",
-          "sha256": "12b907ddfff765e10c3b7da1a7985513dc9282c08953259f337f952f7b8a9f2a"
-        },
-        {
-          "file": "ffmpeg/swscale-10.dll",
-          "entry": "*/bin/swscale-10.dll",
-          "sha256": "40c20c66f9bdf08a79453056bd40293ff234927e8c4a1bae5fafdcf97da3be42"
+          "file": "ffmpeg/LIBRARIES-LICENSES.txt",
+          "entry": "*/LIBRARIES-LICENSES.txt",
+          "sha256": "1f36d11dfd78eff6f25f09b698e91dc986cef3d83a69f3a8e889e3a3762c15f6"
         },
         {
           "file": "ffmpeg/LICENSE.txt",
           "entry": "*/LICENSE.txt",
-          "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+          "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+        },
+        {
+          "file": "ffmpeg/swresample-7.dll",
+          "entry": "*/bin/swresample-7.dll",
+          "sha256": "c3790655468123fde31cf8652cddfc2c70583f58b06fd7a2617951e0273eabe0"
+        },
+        {
+          "file": "ffmpeg/swscale-10.dll",
+          "entry": "*/bin/swscale-10.dll",
+          "sha256": "8b8750aaf1abc3e1319395f39085b75f028fe5e5a7c7e25932132afcf8bec90d"
         }
       ]
     },

@@ -10,3 +10,4 @@ src-tauri/binaries/ffmpeg/
 .env
 .vscode/*
 !.vscode/extensions.json
+dist-ffmpeg/

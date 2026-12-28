@@ -48,7 +48,7 @@ processing are not reimplemented: they are done by yt-dlp and FFmpeg, which Reel
 | `src-tauri/src/` | The Tauri application: thin `#[tauri::command]` functions in `api/`, typed events, window management. |
 | `src-tauri/src/legacy.rs` | One-time move of the data left by the app under its first name, downVID. The `dv-` prefix of the crates and the format of the saved cookies also come from that name. |
 | `src-tauri/crates/` | The Rust libraries listed below. |
-| `src-tauri/binaries/` | Helper executables, downloaded by `scripts/fetch-sidecars.ps1` (not stored in git). |
+| `src-tauri/binaries/` | Helper executables, downloaded by `scripts/fetch-sidecars.ps1` (not stored in git). FFmpeg is our own reproducible LGPL build: `scripts/build-ffmpeg.ps1`. |
 | `src-tauri/installer-hooks.nsh` | Addition to the uninstaller: removes Reelcrest's data folders if the user asks for it. |
 | `src-tauri/sidecars.lock.json` | Pinned versions, URLs and SHA-256 checksums of the helper executables. |
 | `scripts/` | Checks, end-to-end and regression runners, fixture capture, helper download, license file generators. |

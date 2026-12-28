@@ -5,15 +5,16 @@
 
 .DESCRIPTION
     Sidecars: yt-dlp, deno (bundled via `externalBin`, placed in src-tauri/binaries/ with the Tauri target-triple
-    suffix, e.g. `yt-dlp-x86_64-pc-windows-msvc.exe`) and ffmpeg + ffprobe in their LGPL *shared* build, which
-    are installed together with their DLLs in src-tauri/binaries/ffmpeg/ (bundled via `bundle.resources`).
+    suffix, e.g. `yt-dlp-x86_64-pc-windows-msvc.exe`) and our own LGPL build of ffmpeg + ffprobe
+    (scripts/build-ffmpeg.ps1), which are installed together with their DLLs in src-tauri/binaries/ffmpeg/ (bundled
+    via `bundle.resources`).
     A lock entry with `installDir` replaces that directory as a whole (no leftovers from older builds) and may
     list `legacyFiles` (relative to the output directory) that are deleted.
 
     Default mode  : reads src-tauri/sidecars.lock.json, downloads exactly the pinned URLs, verifies archive and
                     binary hashes, fails loudly on any mismatch. Binaries already present with a matching hash
                     are skipped.
-    -Update mode  : resolves the latest stable versions through the GitHub API (honours $env:GITHUB_TOKEN),
+    -Update mode  : resolves the latest stable yt-dlp and deno through the GitHub API (honours $env:GITHUB_TOKEN),
                     verifies downloads against the checksums published by each upstream, installs them and
                     rewrites the lock file.
 
@@ -94,7 +95,7 @@ function Assert-Sha256([string]$Name, [string]$Path, [string]$Expected, [string]
     return $actual
 }
 
-# Parse "<hash>  <filename>" style checksum lists (sha256sum / yt-dlp SHA2-256SUMS / FFmpeg-Builds checksums.sha256).
+# Parse "<hash>  <filename>" style checksum lists (sha256sum / yt-dlp SHA2-256SUMS).
 function Find-ChecksumFor([string]$Text, [string]$FileName) {
     foreach ($line in ($Text -split "`r?`n")) {
         if ($line -match '^\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*$' -and ($Matches[2] -eq $FileName -or $Matches[2] -like "*/$FileName")) {
@@ -104,7 +105,7 @@ function Find-ChecksumFor([string]$Text, [string]$FileName) {
     throw "checksum for '$FileName' not found in upstream checksum list"
 }
 
-# Extract only the requested entries from a zip (avoids unpacking 170 MB of ffmpeg docs/libs).
+# Extract only the requested entries from a zip.
 function Expand-ZipEntries([string]$ZipPath, [hashtable]$EntryToDest) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($ZipPath)
@@ -161,67 +162,6 @@ function Resolve-YtDlp {
         )
         _upstreamSha = $upstreamSha
     }
-}
-
-function Resolve-Ffmpeg {
-    # The `latest` tag is a rolling release whose assets are replaced in place, and the dated daily builds
-    # (`autobuild-YYYY-MM-DD-HH-MM`) are deleted after about two weeks. Only the last build of each month is kept
-    # for years, so pin a dated build that is old enough to have survived the clean-up AND is the last dated
-    # release of its calendar month among the listed ones (a retained monthly build). Its URL and archive hash
-    # then stay reproducible. Candidates are tried newest first; the first with a matching asset and checksum file wins.
-    $cutoff = (Get-Date).ToUniversalTime().AddDays(-20)
-    $dated = [Collections.Generic.List[object]]::new()
-    for ($page = 1; $page -le 15; $page++) {
-        $batch = @(Invoke-GitHubApi "/repos/FFmpeg-Builds/FFmpeg-Builds/releases?per_page=100&page=$page" | ForEach-Object { $_ })
-        if ($batch.Count -eq 0) { break }
-        foreach ($r in $batch) {
-            $m = [regex]::Match([string]$r.tag_name, '^autobuild-(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})$')
-            if ($m.Success -and -not $r.draft -and -not $r.prerelease) {
-                $dated.Add([pscustomobject]@{
-                    rel   = $r
-                    month = "$($m.Groups[1].Value)-$($m.Groups[2].Value)"
-                    date  = [datetime]::new([int]$m.Groups[1].Value, [int]$m.Groups[2].Value, [int]$m.Groups[3].Value)
-                })
-            }
-        }
-        if ($batch.Count -lt 100) { break }
-    }
-    # Tags embed a zero-padded timestamp, so the lexicographically greatest tag of a month is its last build.
-    $lastOfMonth = @{}
-    foreach ($d in $dated) {
-        if (-not $lastOfMonth.ContainsKey($d.month) -or [string]$d.rel.tag_name -gt [string]$lastOfMonth[$d.month].rel.tag_name) { $lastOfMonth[$d.month] = $d }
-    }
-    $retained = @($lastOfMonth.Values | Where-Object { $_.date -le $cutoff } | Sort-Object { $_.rel.tag_name } -Descending)
-    if ($retained.Count -eq 0) { throw 'could not find a retained (month-end) FFmpeg-Builds/FFmpeg-Builds autobuild release' }
-
-    $skipped = [Collections.Generic.List[string]]::new()
-    foreach ($c in $retained) {
-        $rel = $c.rel
-        # Release-branch (n<major>.<minor>...), shared, LGPL, win64. Pick the highest release branch.
-        $assets = foreach ($a in $rel.assets) {
-            if ($a.name -match '^ffmpeg-n(\d+)\.(\d+)[^/]*-win64-lgpl-shared-\1\.\2\.zip$') {
-                [pscustomobject]@{ asset = $a; major = [int]$Matches[1]; minor = [int]$Matches[2] }
-            }
-        }
-        $pick = $assets | Sort-Object major, minor -Descending | Select-Object -First 1
-        $sums = $rel.assets | Where-Object name -eq 'checksums.sha256'
-        if (-not $pick -or -not $sums) { $skipped.Add("$($rel.tag_name) (missing asset or checksums.sha256)"); continue }
-        try { $upstreamSha = Find-ChecksumFor (Get-RemoteText $sums.browser_download_url) $pick.asset.name }
-        catch { $skipped.Add("$($rel.tag_name) ($($_.Exception.Message))"); continue }
-        $version = [IO.Path]::GetFileNameWithoutExtension($pick.asset.name) -replace '^ffmpeg-', '' -replace '-win64-lgpl-shared-[\d.]+$', ''
-        return [ordered]@{
-            name     = 'ffmpeg'
-            version  = $version
-            source   = [ordered]@{ repo = 'FFmpeg-Builds/FFmpeg-Builds'; tag = $rel.tag_name; url = $pick.asset.browser_download_url; checksumUrl = $sums.browser_download_url }
-            archive  = [ordered]@{ sha256 = $null }
-            installDir  = 'ffmpeg'
-            legacyFiles = @("ffmpeg-$Triple.exe", "ffprobe-$Triple.exe")
-            # Filled from the archive's bin/ folder (everything except ffplay) once it is downloaded.
-            binaries = @()
-            _upstreamSha = $upstreamSha
-        }
-    }
-    throw "no retained month-end FFmpeg-Builds release has a win64 LGPL shared release-branch asset with a checksum. Tried: $($skipped -join '; ')"
 }
 
 function Resolve-Deno {
@@ -290,17 +230,6 @@ function Install-Entry([System.Collections.IDictionary]$Entry, [string]$TempDir,
     # 2. Produce the final binaries in the temp dir.
     $staged = @{}
     if ($isArchive) {
-        if ($IsUpdate -and $Entry.Contains('installDir') -and $Entry.binaries.Count -eq 0) {
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-            $zip = [IO.Compression.ZipFile]::OpenRead($downloadPath)
-            try {
-                $found = @($zip.Entries | Where-Object { $_.FullName -like '*/bin/*' -and $_.Length -gt 0 -and $_.Name -notlike 'ffplay*' } | Sort-Object Name)
-            } finally { $zip.Dispose() }
-            if (-not ($found.Name -contains 'ffmpeg.exe' -and $found.Name -contains 'ffprobe.exe')) { throw "[$name] archive lacks ffmpeg.exe/ffprobe.exe in bin/" }
-            $Entry.binaries = @($found | ForEach-Object { [ordered]@{ file = "$($Entry.installDir)/$($_.Name)"; entry = "*/bin/$($_.Name)"; sha256 = $null } })
-            # The license text travels with the binaries (the LGPL requires it) and is bundled like them.
-            $Entry.binaries += [ordered]@{ file = "$($Entry.installDir)/LICENSE.txt"; entry = '*/LICENSE.txt'; sha256 = $null }
-        }
         $map = @{}
         foreach ($b in $Entry.binaries) { $map[$b.entry] = Join-Path $TempDir "$name-$($b.file.Replace('/', '_'))" }
         Write-Step $name "extracting $($map.Count) file(s) from archive"
@@ -346,7 +275,7 @@ New-Item -ItemType Directory -Force -Path $tempDir | Out-Null
 try {
     if ($Update) {
         Write-Host "== Resolving latest upstream releases (GitHub API$(if ($env:GITHUB_TOKEN) { ', authenticated' }))"
-        $entries = @((Resolve-YtDlp), (Resolve-Ffmpeg), (Resolve-Deno))
+        $entries = @((Resolve-YtDlp), (Resolve-Deno))
         foreach ($e in $entries) { Write-Step $e.name "latest: $($e.version)  <- $($e.source.url)" }
 
         # Carry over hashes from the existing lock so unchanged versions can be skipped.
@@ -356,14 +285,17 @@ try {
                 $prev = $old.sidecars | Where-Object { $_.name -eq $e.name -and $_.source.url -eq $e.source.url }
                 if ($prev) {
                     if ($e.archive) { $e.archive.sha256 = $prev.archive.sha256 }
-                    # FFmpeg's file list comes from the archive: reuse the locked one instead of downloading it again.
-                    if ($e.binaries.Count -eq 0) { $e.binaries = @($prev.binaries); continue }
                     foreach ($b in $e.binaries) { $pb = $prev.binaries | Where-Object file -eq $b.file; if ($pb) { $b.sha256 = $pb.sha256 } }
                 }
             }
         }
 
         foreach ($e in $entries) { Install-Entry $e $tempDir $true; $e.Remove('_upstreamSha') }
+
+        # FFmpeg is our own build: scripts/build-ffmpeg.ps1 updates its entry.
+        $ffmpeg = (Get-Content -LiteralPath $LockFile -Raw | ConvertFrom-Json -AsHashtable).sidecars | Where-Object name -eq 'ffmpeg'
+        Install-Entry $ffmpeg $tempDir $false
+        $entries = @($entries[0], $ffmpeg, $entries[1])
 
         $lock = [ordered]@{
             '$comment'  = 'Generated by scripts/fetch-sidecars.ps1 -Update. Do not edit by hand; run the script to verify/reinstall.'
